@@ -18,6 +18,7 @@ static const struct { float half, far, sharp; uint16_t deep, edge, inner; } LOOK
 #define NRINGS 10
 static uint8_t petal_wide[NKINDS + 1][PROF + 1];               /* a petal's half width along it, 0 .. 255 */
 static uint16_t pond[64];
+static int16_t pond_x[60];                                 /* how much darker the water is, by column: one for four pixels */
 static struct {
     float open[NFLOWERS];                                  /* as drawn: it follows the song's, slowly */
     uint8_t light[NFLOWERS][PETALS_MAX];                   /* a petal's light after its tone, fading */
@@ -36,6 +37,8 @@ static void garden_view_init(void)
     uint32_t i, k;
     for (i = 0; i < 64u; i++)
         pond[i] = swap16(mix(RGB(10, 72, 92), RGB(56, 172, 164), i >> 1));
+    for (i = 0; i < 60u; i++)
+        pond_x[i] = (int16_t)(((int32_t)i * 4 - 98) * ((int32_t)i * 4 - 98) / 10);
     for (k = 0; k <= NKINDS; k++)
         for (i = 0; i <= PROF; i++) {                      /* sin(pi t^far)^sharp */
             float t = (float)i / PROF, s = i && i < PROF ? fm_sin_turns(0.5f * fm_exp2f(LOOKS[k].far * fm_log2f(t))) : 0.0f;
@@ -149,38 +152,93 @@ static void shuffle_garden(void)
 }
 
 /* ----------------------------------------------------------------- screen --- */
-/* a petal of a kind from x0, y0 along ux, uy; light 0..255: its tone has just sounded */
-static void draw_petal(float x0, float y0, float ux, float uy, float len, float half, uint32_t kind, uint32_t light, int inner, int32_t top)
+/* of the pixels *a .. *b along a row, those where v0 + step * (x - from) lies between lo and hi: what a turned shape covers
+ * of the row, so that its box's corners cost nothing */
+static void clip_row(float v0, float step, float lo, float hi, int32_t from, int32_t *a, int32_t *b)
+{
+    float s, e;
+    int32_t i;
+    if (step < 1e-4f && step > -1e-4f) {
+        if (v0 <= lo || v0 >= hi)
+            *b = *a - 1;
+        return;
+    }
+    s = (lo - v0) / step;
+    e = (hi - v0) / step;
+    if (s > e) {
+        float t = s;
+        s = e;
+        e = t;
+    }
+    i = from + (int32_t)fm_floorf(fm_clampf(s, -999.0f, 999.0f));
+    *a = i > *a ? i : *a;
+    i = from + (int32_t)fm_floorf(fm_clampf(e, -999.0f, 999.0f)) + 1;
+    *b = i < *b ? i : *b;
+}
+
+/* a petal's colours along it, and half its width: the same for a whole ring of petals but the lit ones, so made only then */
+static struct {
+    uint32_t kind, light;
+    int inner;
+    float half, wide[PROF + 2];
+    uint16_t line, c[PROF + 1], crease[PROF + 1];
+} pet = {NKINDS + 1u, 0, 0, 0.0f, {0}, 0, {0}, {0}};
+
+static void petal_look(uint32_t kind, uint32_t light, int inner, float half)
+{
+    uint16_t deep = mix(LOOKS[kind].deep, C_WHITE, light >> 3), edge = mix(inner ? LOOKS[kind].inner : LOOKS[kind].edge, C_WHITE, light >> 3);
+    uint32_t i;
+    light >>= 3;
+    if (pet.kind == kind && pet.light == light && pet.inner == inner && pet.half == half)
+        return;
+    pet.kind = kind;
+    pet.light = light;
+    pet.inner = inner;
+    pet.half = half;
+    pet.line = mix(LOOKS[kind].deep, RGB(40, 30, 90), 9);
+    for (i = 0; i <= PROF; i++) {
+        uint16_t c = mix(deep, edge, i);
+        pet.c[i] = swap16(c);
+        pet.crease[i] = swap16(mix(c, LOOKS[kind].deep, 14));
+        pet.wide[i] = (float)petal_wide[kind][i] * half * (1.0f / 255.0f);
+    }
+    pet.wide[PROF + 1] = 0.0f;
+}
+
+/* a petal of a kind from x0, y0 along ux, uy; light 0..255: its tone has just sounded; hid: what others will cover, from
+ * x0, y0 on */
+static void draw_petal(float x0, float y0, float ux, float uy, float len, float half, uint32_t kind, uint32_t light, int inner, float hid, int32_t top)
 {
     float x1 = x0 + ux * len, y1 = y0 + uy * len, k = PROF / len;
     int32_t xa = (int32_t)(fm_minf(x0, x1) - half), xb = (int32_t)(fm_maxf(x0, x1) + half) + 1, x, y;
     int32_t ya = (int32_t)(fm_minf(y0, y1) - half), yb = (int32_t)(fm_maxf(y0, y1) + half) + 1;
-    uint16_t deep = mix(LOOKS[kind].deep, C_WHITE, light >> 3), edge = mix(inner ? LOOKS[kind].inner : LOOKS[kind].edge, C_WHITE, light >> 3);
-    uint16_t line = mix(LOOKS[kind].deep, RGB(40, 30, 90), 9);
     xa = xa < 0 ? 0 : xa;
     xb = xb > 239 ? 239 : xb;
     ya = ya < top ? top : ya;
     yb = yb > top + STRIP - 1 ? top + STRIP - 1 : yb;
+    if (ya > yb)
+        return;
+    petal_look(kind, light, inner, half);
     for (y = ya; y <= yb; y++) {
         uint16_t *p = &cv_px[(y - top) * 240];
         float py = (float)y - y0, a = ((float)xa - x0) * ux + py * uy, b = ((float)xa - x0) * uy - py * ux;
-        for (x = xa; x <= xb; x++, a += ux, b += uy) {
+        int32_t from = xa, to = xb;
+        clip_row(a, ux, hid, len, xa, &from, &to);
+        clip_row(b, uy, -half, half, xa, &from, &to);
+        a += (float)(from - xa) * ux;
+        b += (float)(from - xa) * uy;
+        for (x = from; x <= to; x++, a += ux, b += uy) {
             float side = fm_fabsf(b), in, at;
             uint32_t i;
-            uint16_t c;
             if (a <= 0.0f || a >= len || side >= half)
                 continue;
             at = a * k;
             i = (uint32_t)at;
-            in = ((float)petal_wide[kind][i] + (at - (float)i) * (float)((int32_t)petal_wide[kind][i + 1u] - petal_wide[kind][i])) * half * (1.0f / 255.0f) - side;
-            if (in <= 0.0f)
-                continue;
-            c = mix(deep, edge, i);
-            if (side < 0.7f && a < 0.7f * len)
-                c = mix(c, LOOKS[kind].deep, 14);          /* the crease */
-            if (in < 2.0f)                                 /* a darker rim, so that petals stand out from each other */
-                c = in < 1.0f ? mix(swap16(p[x]), line, (uint32_t)(32.0f * in)) : mix(line, c, (uint32_t)(32.0f * (in - 1.0f)));
-            p[x] = swap16(c);
+            in = pet.wide[i] + (at - (float)i) * (pet.wide[i + 1u] - pet.wide[i]) - side;
+            if (in >= 2.0f)
+                p[x] = side < 0.7f && a < 0.7f * len ? pet.crease[i] : pet.c[i];
+            else if (in > 0.0f)                            /* a darker rim, so that petals stand out from each other */
+                p[x] = swap16(in < 1.0f ? mix(swap16(p[x]), pet.line, (uint32_t)(32.0f * in)) : mix(pet.line, swap16(pet.c[i]), (uint32_t)(32.0f * (in - 1.0f))));
         }
     }
 }
@@ -199,32 +257,65 @@ static void rock(uint32_t f, uint32_t now, float *x, float *y, float *turn)
 static float petal_turn(uint32_t f, uint32_t i, float turn) { return turn + (float)i / (float)song.flower[f].petals; }
 
 /* its pad: a round leaf with a notch, light veins, a darker rim, and its shadow in the water */
+static void dim_row(uint16_t *p, int32_t a, int32_t b)     /* the shadow, on a row's pixels a .. b */
+{
+    for (a = a < 0 ? 0 : a, b = b > 239 ? 239 : b; a <= b; a++)
+        p[a] = swap16(mix(swap16(p[a]), RGB(2, 26, 44), 13));
+}
+
 static void draw_pad(float x0, float y0, float r, float turn, int32_t top)
 {
-    float ux = fm_sin_turns(turn), uy = -fm_sin_turns(turn + 0.25f);
-    int32_t xa = clamp((int32_t)(x0 - r), 0, 239), xb = clamp((int32_t)(x0 + r) + 7, 0, 239), x, y;
-    int32_t ya = (int32_t)(y0 - r), yb = (int32_t)(y0 + r) + 8;
-    uint32_t i;
+    float ux = fm_sin_turns(turn), uy = -fm_sin_turns(turn + 0.25f), r2 = r * r, fade = 32.0f / r2;
+    int32_t xm = (int32_t)x0, y, x, ya = (int32_t)(y0 - r), yb = (int32_t)(y0 + r) + 8;
+    uint32_t i, k;
     ya = ya < top ? top : ya;
     yb = yb > top + STRIP - 1 ? top + STRIP - 1 : yb;
     for (y = ya; y <= yb; y++) {
         uint16_t *p = &cv_px[(y - top) * 240];
-        for (x = xa; x <= xb; x++) {
-            float dx = (float)x - x0, dy = (float)y - y0, d2 = dx * dx + dy * dy, a = dx * ux + dy * uy, b = fm_fabsf(dx * uy - dy * ux);
-            if (d2 < r * r && b > 0.26f * a) {
-                float in = r * r - d2;
-                p[x] = swap16(in < 2.0f * r ? RGB(24, 96, 50) : in < 5.0f * r ? RGB(120, 196, 84) : mix(RGB(66, 158, 70), RGB(44, 124, 62), (uint32_t)(32.0f * d2 / (r * r))));
-            } else {                                       /* (the shadow, down and to the right) */
-                dx -= 5.0f;
-                dy -= 6.0f;
-                if (dx * dx + dy * dy < r * r)
-                    p[x] = swap16(mix(swap16(p[x]), RGB(2, 26, 44), 13));
+        float dy = (float)y - y0, d2 = dy * dy, sy = dy - 6.0f, s2 = sy * sy;
+        int32_t w = d2 < r2 ? (int32_t)fm_sqrtf(r2 - d2) : -1, s = s2 < r2 ? (int32_t)fm_sqrtf(r2 - s2) : -1;     /* half its width here, and the shadow's */
+        int32_t rim = d2 < r2 - 2.0f * r ? (int32_t)fm_sqrtf(r2 - 2.0f * r - d2) : -1, hem = d2 < r2 - 5.0f * r ? (int32_t)fm_sqrtf(r2 - 5.0f * r - d2) : -1;
+        int32_t a = xm - w < 0 ? 0 : xm - w, b = xm + w > 239 ? 239 : xm + w, na = a, nb = b;
+        if (s >= 0) {
+            if (w < 0)
+                dim_row(p, xm + 5 - s, xm + 5 + s);
+            else {
+                dim_row(p, xm + 5 - s, xm - w - 1);
+                dim_row(p, xm + w + 1, xm + 5 + s);
             }
         }
+        if (w < 0)
+            continue;
+        {                                                  /* the notch: its pixels na .. nb show the water */
+            float dx = (float)a - (float)xm, u = dx * ux + dy * uy, q = dx * uy - dy * ux;
+            clip_row(q - 0.26f * u, uy - 0.26f * ux, -999.0f, 0.0f, a, &na, &nb);
+            clip_row(q + 0.26f * u, uy + 0.26f * ux, 0.0f, 999.0f, a, &na, &nb);
+        }
+        for (x = a; x <= b;) {
+            int32_t d = x < xm ? xm - x : x - xm, n;
+            uint16_t c;
+            if (x >= na && x <= nb) {
+                dim_row(p, na, nb);
+                x = nb + 1;
+                continue;
+            }
+            if (d > hem) {
+                p[x++] = swap16(d > rim ? RGB(24, 96, 50) : RGB(120, 196, 84));
+                continue;
+            }
+            c = swap16(mix(RGB(66, 158, 70), RGB(44, 124, 62), (uint32_t)(((float)(d * d) + d2) * fade)));
+            for (n = 0; n < 4 && x <= b && x <= xm + hem && !(x >= na && x <= nb); n++)
+                p[x++] = c;
+        }
     }
-    for (i = 1; i < 9u; i++) {
-        float t = turn + (float)i / 9.0f, c = fm_sin_turns(t), s = -fm_sin_turns(t + 0.25f);
-        limb(x0, y0 - (float)top, x0 + 0.86f * r * c, y0 + 0.86f * r * s - (float)top, 0.3f, RGB(96, 180, 84));
+    for (i = 1; i < 9u; i++) {                             /* the veins */
+        float t = turn + (float)i / 9.0f, c = fm_sin_turns(t), s = -fm_sin_turns(t + 0.25f), px = x0, py = y0 - (float)top;
+        for (k = (uint32_t)(0.86f * r); k; k--) {
+            px += c;
+            py += s;
+            if (px >= 0.0f && px < 240.0f && py >= 0.0f && py < (float)STRIP)
+                cv_px[(int32_t)py * 240 + (int32_t)px] = swap16(RGB(84, 172, 80));
+        }
     }
 }
 
@@ -241,15 +332,15 @@ static void draw_flower(uint32_t f, float x, float y, float turn, int32_t top)
     if (o < 0.8f)                                          /* the green leaves round a bud */
         for (i = 0; i < 4u; i++) {
             float a = turn + 0.125f + 0.25f * (float)i;
-            draw_petal(x, y, fm_sin_turns(a), -fm_sin_turns(a + 0.25f), 0.62f * len, 0.2f * len, NKINDS, 0, 0, top);
+            draw_petal(x, y, fm_sin_turns(a), -fm_sin_turns(a + 0.25f), 0.62f * len, 0.2f * len, NKINDS, 0, 0, 0.0f, top);
         }
     for (i = 0; i < n; i++) {
         float a = petal_turn(f, i, turn);
-        draw_petal(x, y, fm_sin_turns(a), -fm_sin_turns(a + 0.25f), len * (0.46f + 0.54f * o), wide * (0.62f + 0.38f * o), kind, gv.light[f][i], 0, top);
+        draw_petal(x, y, fm_sin_turns(a), -fm_sin_turns(a + 0.25f), len * (0.46f + 0.54f * o), wide * (0.62f + 0.38f * o), kind, gv.light[f][i], 0, o > 0.95f && n > 4u ? 0.28f * len : 0.0f, top);
     }
     for (i = 0; i < n; i++) {
         float a = petal_turn(f, i, turn) + 0.5f / (float)n;
-        draw_petal(x, y, fm_sin_turns(a), -fm_sin_turns(a + 0.25f), len * (0.34f + 0.31f * o), wide * (0.5f + 0.2f * o), kind, gv.light[f][i] >> 1, 1, top);
+        draw_petal(x, y, fm_sin_turns(a), -fm_sin_turns(a + 0.25f), len * (0.34f + 0.31f * o), wide * (0.5f + 0.2f * o), kind, gv.light[f][i] >> 1, 1, o > 0.95f ? 0.15f * len : 0.0f, top);
     }
     if (r < 1.5f)
         return;
@@ -306,7 +397,11 @@ static void draw_bee(float x, float y, float ux, float uy, uint32_t key, float y
         if (young > 0.55f)
             return;
     }
-    disc(x + 3.0f + 5.0f * high, y + 4.0f + 7.0f * high, 0.0f, 8.0f, 0, RGB(4, 24, 40), 22, top);      /* its shadow */
+    for (i = -5; i <= 5; i++) {                            /* its shadow */
+        int32_t sy = (int32_t)(yy + 4.0f + 7.0f * high) + i, sx = (int32_t)(x + 3.0f + 5.0f * high), w = i * i > 16 ? 3 : i * i > 8 ? 4 : 5;
+        if (sy >= 0 && sy < STRIP)
+            dim_row(&cv_px[sy * 240], sx - w, sx + w);
+    }
     disc(x, y, 4.0f, 8.0f, c, c, 8u + (light >> 4), top);  /* its note's light round it */
     limb(x - 5.5f * ux, yy - 5.5f * uy, x + 1.5f * ux, yy + 1.5f * uy, 4.2f, RGB(255, 206, 36));
     for (i = 0; i < 3; i++) {                              /* its stripes, a sting */
@@ -431,11 +526,12 @@ static void draw_garden(void)
         int32_t top = (int32_t)strip * STRIP;
         cv_begin(240, STRIP, C_BLACK);
         for (y = 0; y < STRIP; y++) {                      /* the water: lighter to the middle, dithered */
-            int32_t dy = y + top - 110;
+            int32_t dy = y + top - 110, lit = 52 * 64 - dy * dy / 10 + (y & 1) * 16;
             uint16_t *p = &cv_px[y * 240];
-            for (x = 0; x < 240; x++) {
-                int32_t dx = x - 100, v = 52 * 64 - (dx * dx + dy * dy) / 10 + (((x ^ y) & 1) * 2 + (y & 1)) * 16;
-                p[x] = pond[clamp(v >> 6, 0, 63)];
+            for (x = 0; x < 60; x++, p += 4) {
+                int32_t v0 = lit - pond_x[x] + (y & 1) * 32, v1 = lit - pond_x[x] + (~y & 1) * 32;
+                p[0] = p[2] = pond[v0 > 0 ? v0 >> 6 : 0];
+                p[1] = p[3] = pond[v1 > 0 ? v1 >> 6 : 0];
             }
         }
         for (i = 0; i < 9u; i++) {                         /* glints */
