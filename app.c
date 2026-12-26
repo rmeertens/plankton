@@ -11,9 +11,10 @@
  *   K2  K3  K4       the launcher's angle, its speed, and how often it launches
  *   ALGORITHM        key (with GLO held: tempo)      PRESET      scale          SEL  the instrument
  * The birds:
- *   white keys       the lower octave's F G A B C D shoot bird 1 .. 6, the upper octave's switch its repeat (SEL: the picked one's)
- *   SELECT           its angle, and with it its note K1          its speed, and with it how intense its drone is
- *   K2               its drone's sound               K3  K4      how long flights take, how long drones ring on
+ *   white keys       the lower octave's F G A B C D shoot bird 1 .. 6, the upper octave's switch it on (it fires by itself) and off
+ *   SELECT           pick a bird                     SEL         its drone's sound
+ *   K1 .. K4         its angle, and with it its note; its volume; its speed, and with it how intense it is; on or off
+ *   GLO + K3  K4     how long all flights take, how long all drones ring on
  *   ALGORITHM        key (with GLO held: tempo)      PRESET      scale
  * The race (ArpegiRacer, racer_view.h): a bird, a runner, a car, a boat and a mole play one chord as five arpeggios
  *   keys             the chord: one key gives the scale's chord on it, more held together are the chord themselves
@@ -428,7 +429,8 @@ static void race_knob(uint32_t k, int32_t e)
 static void shuffle_birds(void);
 static void swap_birds(void);
 static int birds_shuffled(void);
-static void bird_loop(uint32_t b);
+static void bird_sound(void);
+static void bird_pick(int32_t e);
 static void bird_key(uint32_t b, int upper);
 static void bird_knob(uint32_t k, int32_t e);
 /* garden_view.h */
@@ -456,7 +458,7 @@ static void button(uint32_t b)
         if (plot) {
             garden_toggle();
         } else if (flock) {
-            bird_loop(ui.bird);
+            bird_sound();
         } else if (leaves) {
             song.sound = (uint8_t)((song.sound + 1u) % NSPRITES);
             ui.dirty = 1;
@@ -554,6 +556,10 @@ static void knob(uint32_t k, int32_t e)
     char t[12];
     int32_t v;
     int leaves = song.world == WORLD_LEAVES, flock = song.world == WORLD_BIRDS, plot = song.world == WORLD_GARDEN;
+    if (flock && k == EN_SELECT) {       /* (picking changes nothing that is saved) */
+        bird_pick(e);
+        return;
+    }
     ui.dirty = 1;
     if (k == EN_ALGO && (leaves || flock || plot) == !(plat_buttons() >> B_GLO & 1u)) {
         song.key = (uint8_t)((song.key + e % 12 + 12) % 12);
@@ -643,7 +649,7 @@ static void input(void)
     }
     for (k = 0; !race && !plot && k < NKEYS; k++) {
         uint32_t l = KEY_LEAF[k % 12u];
-        if (flock) {                     /* below: bright in the air, dim the picked one; above: dim on repeat */
+        if (flock) {                     /* below: bright in the air, dim the picked one; above: dim when on */
             if (l >= NBIRDS || k >= 24u)
                 continue;
             lit |= (k < 12u && birds.bird[l].on ? 1u : 0u) << k;

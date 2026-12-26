@@ -89,6 +89,7 @@ typedef struct {
     uint8_t bird_time, bird_ring;
     racer_t racer[NRACERS];              /* (a save from before this has the first three racers in race_was) */
     flower_t flower[NFLOWERS];
+    uint8_t bird_vol[NBIRDS];            /* each drone's volume, 0 .. LOUD_MAX */
 } song_t;
 #define SONG_V1 offsetof(song_t, key)
 #define SONG_V2 offsetof(song_t, race_was)

@@ -40,21 +40,22 @@ static void bird_say(uint32_t b, const char *what)
     app_say(t, what);
 }
 
-static void bird_loop(uint32_t b)
+/* does it fire: again and again, or only when its key is pressed */
+static void bird_fire(uint32_t b, int on)
 {
-    song.bird_loop ^= (uint8_t)(1u << b);
+    song.bird_loop = (uint8_t)((song.bird_loop & ~(1u << b)) | (on ? 1u << b : 0u));
     ui.dirty = 1;
-    bird_say(b, song.bird_loop >> b & 1u ? "REPEAT" : "ONCE");
+    bird_say(b, on ? "ON" : "OFF");
 }
 
-/* the lower octave's white keys F G A B C D shoot a bird, the upper octave's switch its repeat */
+/* the lower octave's white keys F G A B C D shoot a bird, the upper octave's switch it on and off */
 static void bird_key(uint32_t b, int upper)
 {
     char t[8];
     ui.bird = (uint8_t)b;
     ctl.running = 1;
     if (upper) {
-        bird_loop(b);
+        bird_fire(b, !(song.bird_loop >> b & 1u));
         return;
     }
     bctl.shoot[b]++;
@@ -62,12 +63,37 @@ static void bird_key(uint32_t b, int upper)
     bird_say(b, t);
 }
 
+static void bird_pick(int32_t e)
+{
+    ui.bird = (uint8_t)(((int32_t)ui.bird + e % NBIRDS + NBIRDS) % NBIRDS);
+    bird_say(ui.bird, song.bird_loop >> ui.bird & 1u ? "ON" : "OFF");
+    bv.aim_until = plat_ms() + 1200u;
+}
+
+static void bird_sound(void)
+{
+    uint8_t *s = &song.bird_sound[ui.bird];
+    *s = (uint8_t)((*s + 1u) % NDRONES);
+    ui.dirty = 1;
+    app_say("DRONE", DRONE_NAME[*s]);
+}
+
+/* the picked bird's settings; with GLO held K3 and K4 are for all the birds */
 static void bird_knob(uint32_t k, int32_t e)
 {
     char t[24], n[12];
     uint32_t b = ui.bird;
-    switch (k) {
-    case EN_SELECT:
+    int all = plat_buttons() >> B_GLO & 1u;
+    ui.dirty = 1;
+    if (all && k == EN_K3) {
+        song.bird_time = (uint8_t)clamp(song.bird_time + e, 1, TIME_MAX);
+        int_text(song.bird_time, t);
+        app_say("FLIGHT TIME", t);
+    } else if (all && k == EN_K4) {
+        song.bird_ring = (uint8_t)clamp(song.bird_ring + e, 1, RING_MAX);
+        int_text(song.bird_ring, t);
+        app_say("RING ON", t);
+    } else if (k == EN_K1) {
         song.bird_ang[b] = (uint8_t)clamp(song.bird_ang[b] + e, AIM_MIN, AIM_MAX);
         int_text(song.bird_ang[b] * 5u, t);
         note_name(birds_note(&song, b), n);
@@ -75,27 +101,17 @@ static void bird_knob(uint32_t k, int32_t e)
         text_cat(t, n);
         app_say("ANGLE", t);
         bv.aim_until = plat_ms() + 1800u;
-        break;
-    case EN_K1:
+    } else if (k == EN_K2) {
+        song.bird_vol[b] = (uint8_t)clamp(song.bird_vol[b] + e, 0, LOUD_MAX);
+        int_text(song.bird_vol[b], t);
+        app_say("VOLUME", t);
+    } else if (k == EN_K3) {
         song.bird_push[b] = (uint8_t)clamp(song.bird_push[b] + e, 1, PUSH_MAX);
         int_text(song.bird_push[b], t);
         app_say("SPEED", t);
         bv.aim_until = plat_ms() + 1800u;
-        break;
-    case EN_K2:
-        song.bird_sound[b] = (uint8_t)((song.bird_sound[b] + e % NDRONES + NDRONES) % NDRONES);
-        app_say("DRONE", DRONE_NAME[song.bird_sound[b]]);
-        break;
-    case EN_K3:
-        song.bird_time = (uint8_t)clamp(song.bird_time + e, 1, TIME_MAX);
-        int_text(song.bird_time, t);
-        app_say("FLIGHT TIME", t);
-        break;
-    default:
-        song.bird_ring = (uint8_t)clamp(song.bird_ring + e, 1, RING_MAX);
-        int_text(song.bird_ring, t);
-        app_say("RING ON", t);
-        break;
+    } else {
+        bird_fire(b, e > 0);
     }
 }
 
@@ -355,18 +371,18 @@ static void draw_birds(void)
         for (i = 0; i < dots; i++)
             cv_rect(ax[i] - 1, ay[i] - 1 - top, 2, 2, C_WHITE);
         if (!b[ui.bird].on)                                /* the picked bird sits in the sling */
-            draw_bird(BIRD_X0, BIRD_Y0, 1.0f, 0.0f, BIRD_RGB[ui.bird], level[ui.bird], now, 0, top);
+            draw_bird(BIRD_X0, BIRD_Y0, 1.0f, 0.0f, BIRD_RGB[ui.bird], fm_minf(level[ui.bird], 1.0f), now, 0, top);
         for (i = 0; i < NBIRDS; i++)
             if (b[i].on) {
                 float v = fm_sqrtf(b[i].vx * b[i].vx + b[i].vy * b[i].vy) + 0.01f;
-                draw_bird(b[i].x, b[i].y, b[i].vx / v, b[i].vy / v, BIRD_RGB[i], level[i], now + i * 90u, 1, top);
+                draw_bird(b[i].x, b[i].y, b[i].vx / v, b[i].vy / v, BIRD_RGB[i], fm_minf(level[i], 1.0f), now + i * 90u, 1, top);
                 if (b[i].y < -8.0f)                        /* above the screen: a mark where it is */
                     cv_rect((int32_t)b[i].x - 3, 1 - top, 7, 3, BIRD_RGB[i]);
             }
         for (i = 0; i < NDEBRIS; i++)
             if (bv.bit[i].on)
                 cv_rect((int32_t)bv.bit[i].x - 1, (int32_t)bv.bit[i].y - 1 - top, 3, 3, RGB(196, 184, 200));
-        for (i = 0; i < NBIRDS; i++) {                     /* the six: a bar as loud as each drone, a ring on repeat, the picked one framed */
+        for (i = 0; i < NBIRDS; i++) {                     /* the six: a bar as loud as each drone with a mark at its volume, a ring round those that fire, the picked one framed */
             int32_t cx = 20 + 40 * (int32_t)i, cy = 228 - top;
             if (top < 160)
                 break;
@@ -381,8 +397,9 @@ static void draw_birds(void)
             disc((float)cx - 6.0f, 228.0f, 7.5f, 0.0f, RGB(38, 44, 66), 0, 0, top);
             disc((float)cx - 6.0f, 228.0f, 6.0f, 0.0f, BIRD_RGB[i], 0, 0, top);
             cv_rect(cx + 8, cy - 7, 5, 15, RGB(70, 78, 108));
-            k = (uint32_t)fm_clampf(level[i] * 15.0f, 0.0f, 15.0f);
+            k = (uint32_t)fm_clampf(level[i] * 10.5f, 0.0f, 15.0f);
             cv_rect(cx + 8, cy + 8 - (int32_t)k, 5, (int32_t)k, BIRD_RGB[i]);
+            cv_rect(cx + 6, cy + 7 - (int32_t)song.bird_vol[i] * 14 / LOUD_MAX, 9, 1, C_WHITE);
         }
         draw_msg(now, 0, top);
         cv_blit(0, (uint32_t)top);
@@ -421,6 +438,8 @@ static int birds_expect(const char *what, int *got)
         *got = song.bird_ang[atoi(what + 7) % NBIRDS];
     else if (!strncmp(what, "birdpush", 8))
         *got = song.bird_push[atoi(what + 8) % NBIRDS];
+    else if (!strncmp(what, "birdvol", 7))
+        *got = song.bird_vol[atoi(what + 7) % NBIRDS];
     else if (!strncmp(what, "birdsound", 9))
         *got = song.bird_sound[atoi(what + 9) % NBIRDS];
     else

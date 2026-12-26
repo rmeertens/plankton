@@ -1,8 +1,9 @@
 /* SPDX-License-Identifier: MPL-2.0 */
 /* The birds: the third world. Six birds are shot from a sling at a castle, over obstacles. A bird sounds as long as it
  * flies: a drone. Its angle is the note (steeper is higher), its speed the intensity (louder, brighter, a quicker pulse), its
+ * volume is set beside those, its
  * height opens the tone, its place on the screen is its place in the stereo picture. Knocking into an obstacle lifts it a
- * fifth. A bird on repeat is shot again when it lands, so birds of different paths layer and drift against each other.
+ * fifth. A bird that is on fires again when it lands, so birds of different paths layer and drift against each other.
  * The UI writes song and `bctl`, the audio interrupt reads them and writes `birds`. */
 #pragma once
 #include "engine.h"
@@ -36,7 +37,7 @@ typedef struct {
 
 typedef struct {
     bird_t bird[NBIRDS];
-    volatile float level[NBIRDS];        /* each drone's loudness now, 0..1 */
+    volatile float level[NBIRDS];        /* each drone's loudness now, 0..1.4 */
     volatile uint8_t height[NCOLS];      /* the castle: blocks left in each column */
     volatile uint32_t castle;            /* castles brought down: the level is this % NLEVELS */
     volatile uint32_t shot, broken, knocks;            /* counts */

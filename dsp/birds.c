@@ -7,6 +7,7 @@
 #define TICK_S ((float)FLY_TICK / SR)
 #define GRAVITY 15.0f                                  /* pixels a second, each second: birds that hang in the air */
 #define KEEP 0.55f                                     /* of the speed into a wall, what comes back */
+#define VOL_UNITY 7                                    /* the volume at which a drone has its own level */
 #define KNOCKS 5u                                      /* and it is down */
 
 birds_ctl_t bctl;
@@ -45,6 +46,7 @@ void birds_defaults(song_t *s)
         s->bird_ang[i] = ANG[i];
         s->bird_push[i] = PUSH[i];
         s->bird_sound[i] = (uint8_t)(i % NDRONES);
+        s->bird_vol[i] = VOL_UNITY;
     }
     s->bird_loop = 7;
     s->bird_time = 5;
@@ -56,7 +58,7 @@ int birds_ok(const song_t *s)
     uint32_t i;
     for (i = 0; i < NBIRDS; i++)
         if (s->bird_ang[i] < AIM_MIN || s->bird_ang[i] > AIM_MAX || s->bird_push[i] < 1u || s->bird_push[i] > PUSH_MAX ||
-            s->bird_sound[i] >= NDRONES)
+            s->bird_sound[i] >= NDRONES || s->bird_vol[i] > LOUD_MAX)
             return 0;
     return s->bird_loop < 1u << NBIRDS && s->bird_time >= 1u && s->bird_time <= TIME_MAX && s->bird_ring >= 1u &&
            s->bird_ring <= RING_MAX;
@@ -169,7 +171,7 @@ void birds_tick(void)
     uint32_t i, k, c = 0, r = 0, left = 0;
     for (i = 0; i < NBIRDS; i++) {
         bird_t *f = &birds.bird[i];
-        float pan = fm_clampf(0.1f + f->x / 300.0f, 0.1f, 0.9f);
+        float pan = fm_clampf(0.1f + f->x / 300.0f, 0.1f, 0.9f), vol = (float)song.bird_vol[i] * (1.0f / VOL_UNITY);
         if (bctl.shoot[i] != seen_shoot[i] || (!f->on && !f->wait && song.bird_loop >> i & 1u)) {
             seen_shoot[i] = bctl.shoot[i];
             birds_shoot(&song, i, f);
@@ -186,14 +188,16 @@ void birds_tick(void)
             if (f->lift < 2u)
                 f->lift++;
             birds.knocks++;
-            eng_ping(3, birds_note(&song, i) + 24, 0.5f, pan);
+            if (song.bird_vol[i])
+                eng_ping(3, birds_note(&song, i) + 24, 0.5f * vol, pan);
             break;
         case BIRD_BROKE:
             birds.height[c]--;                         /* what stood on it comes down */
             birds.broke_col = (uint8_t)c;
             birds.broke_row = (uint8_t)r;
             birds.broken++;
-            eng_ping(2, eng_degree(&song, 60, r + c / 2u), 0.6f, pan);
+            if (song.bird_vol[i])
+                eng_ping(2, eng_degree(&song, 60, r + c / 2u), 0.6f * vol, pan);
             for (k = 0; k < NCOLS; k++)
                 left += birds.height[k];
             if (left <= 3u) {                          /* what is left of it crumbles */
@@ -241,7 +245,7 @@ void birds_render(uint32_t n, int sounding, float *l, float *r, float *echo, flo
         const bird_t *f = &birds.bird[b];
         uint32_t t = song.bird_sound[b] % NDRONES;
         int on = sounding && f->on;
-        float push = (float)(song.bird_push[b] - 1) * (1.0f / (PUSH_MAX - 1)), force = 0.3f + 0.7f * push;
+        float push = (float)(song.bird_push[b] - 1) * (1.0f / (PUSH_MAX - 1)), force = (0.3f + 0.7f * push) * (float)song.bird_vol[b] * (1.0f / VOL_UNITY);
         float env = drone[b].env, goal = on ? force : 0.0f, pan, high, pitch, inc, i1, i2, i3, im, de, idx, di, sub, lvl, pulse;
         if (!on && env < 1e-4f) {
             drone[b].env = 0.0f;
@@ -265,7 +269,7 @@ void birds_render(uint32_t n, int sounding, float *l, float *r, float *echo, flo
         i3 = inc * 0.5f;
         im = inc * DRONE[t].ratio;
         goal = env + (goal * (on ? pulse : 1.0f) - env) *
-               (1.0f - fm_expf(-dt / (on ? 0.18f : sounding ? RING_S[(song.bird_ring - 1u) % RING_MAX] : 0.12f)));
+               (1.0f - fm_expf(-dt / (on || env > 1.2f * force ? 0.18f : sounding ? RING_S[(song.bird_ring - 1u) % RING_MAX] : 0.12f)));
         de = (goal - env) / (float)n;
         idx = drone[b].idx;
         high = DRONE[t].index / FM_TWO_PI * (0.3f + 0.7f * push) * (0.45f + 1.1f * high) * (0.5f + 0.5f * pulse);

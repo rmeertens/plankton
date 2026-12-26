@@ -44,25 +44,34 @@ expect flying 0
 # the angle is the note, the speed the intensity
 expect birdang3 4
 expect birdnote3 43
-turn SELECT 3
+# SELECT picks a bird, round both ways, and changes nothing
+turn SELECT 4
+wait 50
+expect bird 1
+turn SELECT -4
+wait 50
+expect bird 3
+expect birdang3 4
+shot birds_pick.png
+turn K1 3
 wait 50
 expect birdang3 7
 expect birdnote3 50
 shot birds_aim.png
-turn SELECT 30
+turn K1 30
 wait 50
 expect birdang3 16
-turn SELECT -30
+turn K1 -30
 wait 50
 expect birdang3 1
-turn SELECT 7
-turn K1 -30
+turn K1 7
+turn K3 -30
 wait 50
 expect birdpush3 1
 tapkey 6
 wait 900
 expect drone3 <40
-turn K1 30
+turn K3 30
 wait 50
 expect birdpush3 20
 wait 9000
@@ -70,9 +79,42 @@ tapkey 6
 wait 1800
 expect drone3 >75
 wait 14000
-# its sound, the flight's time and the ring
-turn K2 -4
+# its volume: at nothing it still flies, unheard, and the others keep theirs
+expect birdvol3 7
+turn K2 -20
 wait 50
+expect birdvol3 0
+tapkey 6
+wait 1500
+expect flying 1
+expect drone3 0
+turn K2 20
+wait 900
+expect birdvol3 10
+expect birdvol0 7
+expect drone3 >110
+turn K2 -3
+wait 14000
+expect flying 0
+# K4 is whether it fires by itself
+turn K4 1
+wait 300
+expect birdloop 8
+expect flying 1
+turn K4 2
+wait 50
+expect birdloop 8
+turn K4 -1
+wait 50
+expect birdloop 0
+wait 14000
+expect flying 0
+# its sound, and with GLO held the flights' time and the ring
+tap SEL
+tap SEL
+wait 50
+expect birdsound3 5
+press GLO
 expect birdsound3 5
 turn K3 -20
 wait 50
@@ -88,13 +130,16 @@ turn K4 20
 wait 50
 expect birdring 8
 # a long ring goes on after the landing
-turn K1 -8
+release GLO
+turn K3 -8
 wait 50
 tapkey 6
 wait 6000
 expect flying 0
 expect drone3 >20
+press GLO
 turn K4 -5
+release GLO
 # stopped, everything hangs still and is silent; a key starts it again
 tapkey 0
 wait 700
@@ -106,13 +151,13 @@ tapkey 2
 wait 700
 expect running 1
 expect drone1 >10
-# key, scale, repeat with SEL
+# key, and the picked one on with K4
 turn ALGO 2
 wait 50
 expect key 2
 expect birdnote0 50
 turn ALGO -2
-tap SEL
+turn K4 1
 wait 50
 expect birdloop 2
 # all six
@@ -123,7 +168,9 @@ tapkey 19
 tapkey 21
 wait 50
 expect birdloop 63
+press GLO
 turn K3 4
+release GLO
 wait 3500
 expect flying >4
 shot birds_all.png
@@ -143,7 +190,9 @@ expect world 2
 expect birdloop 63
 expect birdsound3 5
 # played on until the castle is down
+press GLO
 turn K3 -4
+release GLO
 wait 60000
 wait 60000
 wait 60000
