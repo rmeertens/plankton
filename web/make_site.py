@@ -106,6 +106,16 @@ def main():
             rel = f.relative_to(APP)
             if f.is_file() and rel.parts[0] not in ("build", "website", ".git") and "__pycache__" not in rel.parts:
                 z.write(f, Path("plankton") / rel)
+    # the game as the front page of this repository's own site (GitHub Pages, from the top of main): the same page, its
+    # files taken from website/play
+    page = (APP / "build" / "page" / "index.html").read_text(encoding="utf-8")
+    for old, new in (('<html lang="en">\n<head>', '<html lang="en">\n<head>\n<base href="website/play/">'),
+                     ("</body>", '<p style="margin:24px 0;text-align:center"><a style="color:inherit" href="https://github.com/rmeertens/plankton">'
+                                 "Source and firmware on GitHub (MPL-2.0)</a></p>\n</body>")):
+        if page.count(old) != 1:
+            raise SystemExit(f"make_site: {old} is {page.count(old)} times in the game's page")
+        page = page.replace(old, new)
+    (APP / "build" / "index.html").write_text(page, encoding="utf-8")
     print(f"{TOP}  {product_of(raw)}  package sha256 {sha}")
 
 

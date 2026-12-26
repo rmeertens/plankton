@@ -16,6 +16,8 @@ A firmware for the M-VAVE FM-1 synth, inspired by Electroplankton. The **ENV** b
 
 ## Play it, or install it
 
+**Play it now: <https://plankton.meertens.dev/>**
+
 `website/` holds the installer, the firmware (`plankton.fwsc`) and a version that plays in the browser. On a Mac,
 double-click `Start Plankton.command`, or run this anywhere:
 
@@ -67,7 +69,8 @@ Then, in `plankton/`:
 ```sh
 for t in tests/*.txt; do build/host/plankton_host $t build/host || break; done
 python3 web/make_page.py                      # build/page, from the browser version
-python3 web/make_site.py ../fm1-base          # build/site: copy its website/ over this one
+python3 web/make_site.py ../fm1-base          # build/site: copy its website/ over this one,
+                                              # and build/index.html (the front page) to the top
 ```
 
 | File | What is in it |
