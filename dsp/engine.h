@@ -129,6 +129,7 @@ uint32_t eng_loop_len(const song_t *s, uint32_t cell); /* how many cells the loo
 extern const uint8_t RACE_TICKS[NRSPEEDS];             /* ticks a note */
 extern const int8_t RACE_BASE[NRACERS];                /* each racer's register, in semitones */
 uint32_t eng_race_chord(const song_t *s, uint32_t tick, int32_t *c);   /* RACE_KEYS notes at most; how many */
+uint32_t eng_race_every(const song_t *s, uint32_t racer);              /* ticks a note; 0: it stands still, off or silent */
 int32_t eng_race_note(const song_t *s, uint32_t racer, uint32_t i);    /* its note number i, MIDI */
 
 /* the leaves. The flight is the same wherever it is worked out, so the screen can show it before the launch */

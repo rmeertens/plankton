@@ -67,9 +67,11 @@ typedef struct {
 
 static float between(const lane_t *l, float low, float high) { return low + (high - low) * l->big; }
 
+/* a racer that is off or silent stands where it was, until the race goes back to its start */
 static void lane_now(uint32_t r, float pos, int32_t h, lane_t *l)
 {
-    uint32_t every = RACE_TICKS[song.racer[r].speed % NRSPEEDS], i;
+    static float stood[NRACERS], seen[NRACERS];
+    uint32_t every = eng_race_every(&song, r), i;
     float f, span = 22.0f + 12.0f * (float)(song.racer[r].oct - 1u), foot, rise;
     int32_t low = 53 + RACE_BASE[r] + 12 * song.octave;
     l->h = h;
@@ -83,7 +85,14 @@ static void lane_now(uint32_t r, float pos, int32_t h, lane_t *l)
         rise = between(l, r == RACE_BOAT ? 9.0f : 12.0f, r == RACE_BOAT ? 20.0f : 24.0f);
     }
     l->on = every != 0u;
-    f = every ? pos / (float)every : 0.0f;
+    if (every)
+        stood[r] = pos / (float)every;
+    else if (pos < seen[r])
+        stood[r] = 0.0f;
+    else if (r == RACE_RUNNER)           /* (on a step, not in the middle of a hop) */
+        stood[r] = fm_floorf(stood[r]);
+    seen[r] = pos;
+    f = stood[r];
     l->now = (int32_t)f;
     l->at = f - (float)l->now;
     l->scroll = (int32_t)(f * (float)RACE_PX[r]);
@@ -473,8 +482,8 @@ static void draw_race(void)
         }
         if (l.big > 0.9f) {
             draw_panel(r, &l);
-        } else if (l.big < 0.1f) {                            /* the others: just the speed, in the corner */
-            const char *s = RACE_SPEED_NAME[song.racer[r].speed % NRSPEEDS];
+        } else if (l.big < 0.1f) {                            /* the others: just the speed, or that it is silent, in the corner */
+            const char *s = song.racer[r].loud ? RACE_SPEED_NAME[song.racer[r].speed % NRSPEEDS] : "MUTE";
             int32_t w = text_w(&FONT_XS, s) + 8;
             cv_rect(237 - w, 4, w, 14, RGB(24, 20, 50));
             cv_text(241 - w, 3, &FONT_XS, s, C_WHITE);

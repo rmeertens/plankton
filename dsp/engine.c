@@ -20,12 +20,12 @@ static const uint8_t ARROWS[NCELLS] = {2, 2, 7, 2, 1, 4, 2, 0, 4, 6, 5, 6, 2, 2,
 
 static const uint8_t LEAF_ANG[NLEAVES] = {58, 12, 62, 13, 62, 16}, LEAF_LEN[NLEAVES] = {7, 5, 4, 5, 2, 3};
 
-static const racer_t RACERS[NRACERS] = {
-    {5, PAT_RANDOM, 1, 7, 7},                          /* the bird: 1/8 triplets, a flute */
-    {4, PAT_UPDOWN, 2, 4, 7},                          /* the runner: 1/8, a kalimba */
-    {6, PAT_UP, 2, 5, 7},                              /* the car: 1/16, a buzzing synth */
-    {2, PAT_SKIP, 1, 6, 7},                            /* the boat: 1/4, a bell */
-    {1, PAT_UPDOWN, 1, 8, 7},                          /* the mole: 1/2, a deep bass */
+static const racer_t RACERS[NRACERS] = {                /* they all start standing still: the player sets them off, one by one */
+    {0, PAT_RANDOM, 1, 7, 7},                          /* the bird: a flute */
+    {0, PAT_UPDOWN, 2, 4, 7},                          /* the runner: a kalimba */
+    {0, PAT_UP, 2, 5, 7},                              /* the car: a buzzing synth */
+    {0, PAT_SKIP, 1, 6, 7},                            /* the boat: a bell */
+    {0, PAT_UPDOWN, 1, 8, 7},                          /* the mole: a deep bass */
 };
 
 static const uint8_t SCALE[NSCALES + 1][8] = {             /* the degrees, then their count */
@@ -149,6 +149,8 @@ uint32_t eng_race_chord(const song_t *s, uint32_t tick, int32_t *c)
         c[i] += 53 + (low - 53 + 120) % 12 - low;
     return count;
 }
+
+uint32_t eng_race_every(const song_t *s, uint32_t racer) { return s->racer[racer].loud ? RACE_TICKS[s->racer[racer].speed % NRSPEEDS] : 0u; }
 
 int32_t eng_race_note(const song_t *s, uint32_t racer, uint32_t i)
 {
@@ -393,7 +395,7 @@ static void on_step(void)
     if (song.world == WORLD_RACE) {
         fresh = 0;
         for (s = 0; s < NRACERS; s++) {
-            uint32_t every = RACE_TICKS[song.racer[s].speed % NRSPEEDS];
+            uint32_t every = eng_race_every(&song, s);
             if (every && step % every == 0u)
                 race_sound(s, eng_race_note(&song, s, step / every), step % RACE_PPQ ? 0.72f : 1.0f);
         }

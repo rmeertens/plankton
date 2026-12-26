@@ -314,11 +314,11 @@ static void save(void)
     }
 }
 
-/* stopped, a change is heard in one note of the picked racer's */
+/* stopped, or while the picked racer stands still, a change is heard in one note of its own */
 static void race_ping(void)
 {
     ctl.racer = ui.racer;
-    if (!ctl.running)
+    if (!ctl.running || !eng_race_every(&song, ui.racer))
         ctl.preview = ((ctl.preview >> 8) + 1u) << 8 | (uint32_t)eng_race_note(&song, ui.racer, 0);
 }
 
@@ -837,7 +837,7 @@ void app_ui_init(void)
     racer_view_init();
     birds_view_init();
     ui.sel = NCELLS / 2;
-    ui.racer = RACE_RUNNER;
+    ui.racer = RACE_MOLE;
     ui.seed = 0x2545F491u;
     ctl.running = 1;
 }
@@ -923,6 +923,8 @@ int app_expect(const char *what, int *got)
         *got = song.racer[atoi(what + 7) % NRACERS].pat;
     else if (!strncmp(what, "raceoct", 7))
         *got = song.racer[atoi(what + 7) % NRACERS].oct;
+    else if (!strncmp(what, "raceevery", 9))         /* 0: it stands still */
+        *got = (int)eng_race_every(&song, (uint32_t)atoi(what + 9) % NRACERS);
     else if (!strncmp(what, "racesound", 9))
         *got = song.racer[atoi(what + 9) % NRACERS].sound;
     else if (!strncmp(what, "raceloud", 8))

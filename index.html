@@ -120,7 +120,7 @@ body > header { margin-bottom: 1.2rem; }
     <div class="turns"><button type="button" id="env">Switch world (ENV)</button></div>
     <p><b>Birds:</b> shoot birds at a castle. Each one drones while it flies: a steeper angle is a higher note, more speed a more intense drone. Click one of the six birds at the bottom to shoot it, and put several on repeat to layer them.</p>
     <p><b>Leaves:</b> a launcher shoots fish at a tree, and every bounce off a leaf plays its note and turns it a bit redder, until it slowly goes green again. Click a leaf, then turn it. On the panel below, KNOB1 changes its length and KNOB2 to KNOB4 the launcher.</p>
-    <p><b>ArpegiRacer:</b> a bird, a runner, a car, a boat and a mole play the same chord as five arpeggios, each at its own speed. Every star, step, post, wave crest and gem is a note. Turn SELECT to pick a racer; KNOB1 to KNOB4 then change its instrument, loudness, pattern and speed. Click further right for a higher chord, or hold several keys on the panel for a chord of your own.</p>
+    <p><b>ArpegiRacer:</b> a bird, a runner, a car, a boat and a mole play the same chord as five arpeggios, each at its own speed. Every star, step, post, wave crest and gem is a note. They all start standing still: turn KNOB4 to set the mole off, then SELECT to pick another racer. KNOB1 to KNOB3 change its instrument, loudness and pattern. Click further right for a higher chord, or hold several keys on the panel for a chord of your own.</p>
     <p><b>Arrows:</b> four plankton follow the arrows. Every cell has its own note, low at the bottom and high at the top. Click a cell to turn its arrow 45 degrees.</p>
     <div class="turns"><button type="button" id="left">Turn left</button><button type="button" id="right">Turn right</button><button type="button" id="mix">Shuffle</button></div>
     <ul class="who">
@@ -165,9 +165,9 @@ body > header { margin-bottom: 1.2rem; }
     <tr><th>Keys</th><td>The white keys F G A B C D pick a leaf, bottom left to top right, and play it</td><td>The 25 keys from the left pick a cell, bottom left to top right, play it, and turn its arrow 45 degrees</td><td>The white keys F G A B C D shoot birds 1 to 6. The same keys an octave higher switch that bird's repeat on or off</td><td>One key: the scale's chord on it. Several held together: just those notes. Either ends the tour</td></tr>
     <tr><th>SELECT</th><td>Turns the leaf, 5 degrees a click</td><td>Turns the arrow, 45 degrees a click, both ways</td><td>The picked bird's angle, and its note: steeper is higher</td><td>Picks the racer: bird, runner, car, boat or mole</td></tr>
     <tr><th>KNOB1</th><td>The leaf's length, and its note: longer is lower</td><td rowspan="4">Speed of the whale, jellyfish, turtle and shrimp: off, 1 bar, 1/2, 1/4, 1/16</td><td>Its speed, and how intense its drone is</td><td>The picked racer's instrument, one of nine</td></tr>
-    <tr><th>KNOB2</th><td>The launcher's angle</td><td>Its drone: hum, reed, organ, glass, growl or choir</td><td>Its loudness</td></tr>
+    <tr><th>KNOB2</th><td>The launcher's angle</td><td>Its drone: hum, reed, organ, glass, growl or choir</td><td>Its loudness; at zero it stands still</td></tr>
     <tr><th>KNOB3</th><td>The launcher's speed</td><td>How long all flights take</td><td>Its pattern: up, down, up and down, skip, random</td></tr>
-    <tr><th>KNOB4</th><td>How often it launches: off, 1 bar, 1/2, 1/4, 1/16</td><td>How long all drones ring on after landing</td><td>Its speed, off to 1/32</td></tr>
+    <tr><th>KNOB4</th><td>How often it launches: off, 1 bar, 1/2, 1/4, 1/16</td><td>How long all drones ring on after landing</td><td>Its speed, off to 1/32. All start off</td></tr>
     <tr><th>ALGORITHM</th><td>Key. With GLO held: tempo</td><td>Tempo. With GLO held: key</td><td>Key. With GLO held: tempo</td><td>Tempo. With GLO held: key</td></tr>
     <tr><th>PRESETS</th><td colspan="4">Scale</td></tr>
     <tr><th>SEL</th><td>Sound: whale, jellyfish, turtle or shrimp</td><td></td><td>The picked bird's repeat</td><td>The next racer</td></tr>
