@@ -1,0 +1,191 @@
+# ArpegiRacer: tools/build.py APP_DIR --host, then: build/host/plankton_host tests/racer.txt build/host
+wait 600
+tap ENV
+wait 100
+tap ENV
+wait 100
+tap ENV
+wait 100
+expect world 3
+tap HOME
+wait 100
+# at 100 bpm two bars are 4.8 s: the runner in eighths, the car in sixteenths, the boat in quarters
+wait 1000
+shot race_start.png
+wait 2300
+shot race_tour.png
+expect tour 1
+# the tour in C: C, A minor, F, G, a bar each, with their sevenths. The runner goes up and down two octaves
+expect runnernote0 60
+expect runnernote1 64
+expect runnernote2 67
+expect runnernote3 71
+expect runnernote7 83
+expect runnernote8 76
+expect boatnote0 72
+expect carnote0 48
+expect carnote16 45
+expect carnote32 41
+expect carnote48 43
+# a key alone: the scale's chord on it (A: A C E G), and the tour ends
+tapkey 4
+wait 50
+expect tour 0
+expect chordkeys 1
+expect carnote0 45
+expect carnote1 48
+expect carnote2 52
+expect carnote3 55
+expect carnote4 57
+# a black key takes the note of the scale below it (A# in C major: A)
+tapkey 5
+wait 50
+expect carnote0 45
+# keys held together are the chord themselves, whichever came first
+key 14 down
+wait 60
+key 7 down
+wait 60
+key 11 down
+wait 60
+expect chordkeys 3
+expect carnote0 48
+expect carnote1 52
+expect carnote2 55
+expect carnote3 60
+key 7 up
+key 11 up
+key 14 up
+wait 400
+shot race_chord.png
+# SELECT picks a racer, from the top of the screen down and round again; SEL the next one. The runner is picked at first
+expect racer 1
+expect molenote0 36
+expect flynote0 >83
+turn SELECT 1
+wait 400
+expect racer 2
+shot race_car.png
+tap SEL
+wait 400
+expect racer 3
+shot race_boat.png
+turn SELECT 1
+wait 400
+expect racer 4
+shot race_mole.png
+turn SELECT 1
+wait 400
+expect racer 0
+shot race_bird.png
+turn SELECT -1
+wait 50
+expect racer 4
+turn SELECT -3
+wait 50
+expect racer 1
+# K1 .. K4 change the picked one alone: instrument (round), loudness 0 .. 10, pattern (round), speed from off to 1/32
+expect racesound1 4
+turn K1 -5
+wait 50
+expect racesound1 8
+expect racesound2 5
+turn K1 2
+wait 50
+expect racesound1 1
+expect raceloud1 7
+turn K2 9
+wait 50
+expect raceloud1 10
+turn K2 -20
+wait 50
+expect raceloud1 0
+expect raceloud0 7
+turn K2 8
+expect racepat1 2
+turn K3 1
+wait 50
+expect racepat1 3
+expect racepat2 0
+expect runnernote0 60
+expect runnernote1 67
+expect runnernote2 64
+turn K3 3
+wait 50
+expect racepat1 1
+expect runnernote0 79
+turn K3 1
+turn K4 -9
+wait 300
+expect racespeed1 0
+expect racespeed3 2
+shot race_off.png
+turn K4 20
+wait 50
+expect racespeed1 8
+turn K4 -4
+wait 50
+expect racespeed1 4
+# ARP: its octaves, 1 .. 3 and round
+expect raceoct1 2
+tap ARP
+wait 50
+expect raceoct1 3
+tap ARP
+wait 50
+expect raceoct1 1
+tap ARP
+turn SELECT 1
+turn K3 4
+wait 1000
+expect racepat2 4
+shot race_random.png
+turn K3 1
+wait 50
+expect racepat2 0
+# key, scale, octave
+tap SEQ
+wait 50
+expect tour 1
+press GLO
+turn ALGO 2
+release GLO
+wait 50
+expect key 2
+expect carnote0 50
+expect bpm 100
+turn PRESET 1
+wait 50
+expect carnote1 53
+tap OCT+
+wait 50
+expect carnote0 62
+turn PRESET 1
+wait 700
+shot race_hirajoshi.png
+turn PRESET -2
+tap OCT-
+# stopped, nothing more sounds, and a key is heard alone
+tap PLAY
+wait 200
+expect running 0
+tap HOME
+wait 100
+expect carnote0 50
+# kept
+tap SAVE
+wait 50
+expect dirty 0
+reboot
+wait 600
+expect world 3
+expect racepat1 2
+expect racesound1 1
+expect raceloud1 8
+expect key 2
+expect tour 1
+# round to the arrows, which are as they were
+tap ENV
+wait 100
+expect world 0
+expect arrow3 2

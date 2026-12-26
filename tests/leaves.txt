@@ -1,0 +1,122 @@
+# the leaves: tools/build.py APP_DIR --host, then: build/host/plankton_host tests/leaves.txt build/host
+wait 600
+expect world 0
+tap ENV
+wait 100
+expect world 1
+expect launched 1
+wait 4500
+# one bar at 100 bpm is 2.4 s; every bounce so far made a note
+expect launched 2
+expect bounced >8
+expect bounced <60
+shot leaves.png
+# white keys pick a leaf (B is the fourth), black keys and E none; SELECT turns it 5 degrees a click, K1 its length and note
+key 6 down
+wait 50
+expect leaf 3
+key 6 up
+tapkey 1
+tapkey 11
+wait 50
+expect leaf 3
+expect leafang3 13
+turn SELECT 3
+wait 50
+expect leafang3 16
+turn SELECT -20
+wait 50
+expect leafang3 68
+turn SELECT 17
+expect leaflen3 5
+expect leafnote3 69
+turn K1 -2
+wait 50
+expect leaflen3 3
+expect leafnote3 74
+shot leaf_length.png
+turn K1 20
+wait 50
+expect leaflen3 8
+turn K1 -3
+# the launcher
+turn K2 2
+wait 50
+expect aim 8
+shot leaf_aim.png
+turn K2 -50
+wait 50
+expect aim 1
+turn K2 5
+turn K3 30
+wait 50
+expect push 20
+turn K3 -11
+turn K4 -1
+wait 50
+expect rate 0
+wait 13000
+expect launched <9
+turn K4 9
+wait 50
+expect rate 4
+turn K4 -3
+# key and scale; with GLO held ALGORITHM is the tempo
+turn ALGO 2
+wait 50
+expect key 2
+expect leafnote0 52
+turn ALGO -3
+wait 50
+expect key 11
+expect leafnote0 49
+turn ALGO 1
+wait 50
+press GLO
+turn ALGO 10
+wait 50
+expect bpm 110
+expect key 0
+release GLO
+turn PRESET 1
+wait 50
+expect leafnote3 70
+tap SEL
+wait 50
+expect sound 3
+# kept
+tap SAVE
+wait 50
+expect dirty 0
+reboot
+wait 600
+expect world 1
+expect leafang3 13
+expect sound 3
+# shuffled and back
+tap ARP
+wait 3000
+shot leaf_shuffle.png
+tap SEQ
+wait 50
+expect leafang3 13
+# the arrows as they were, and GLO + ALGORITHM is their key
+# on through the birds and the race to the arrows
+tap ENV
+wait 100
+expect world 2
+tap ENV
+wait 100
+expect world 3
+tap ENV
+wait 100
+expect world 0
+expect arrow3 2
+turn ALGO 1
+wait 50
+expect bpm 111
+press GLO
+turn ALGO 1
+wait 50
+expect key 1
+release GLO

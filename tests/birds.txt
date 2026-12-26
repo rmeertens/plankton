@@ -1,0 +1,158 @@
+# the birds: tools/build.py APP_DIR --host, then: build/host/plankton_host tests/birds.txt build/host
+wait 600
+tap ENV
+tap ENV
+wait 100
+expect world 2
+wav birds.wav
+wait 3000
+# three birds are on repeat from the start, one after the other; each sounds as long as it flies
+expect flying >1
+expect drone0 >20
+shot birds.png
+wait 5000
+shot birds_later.png
+wait 12000
+expect shot >6
+expect broken >0
+shot birds_hit.png
+# all off repeat: they land, and it falls silent
+tapkey 12
+tapkey 14
+tapkey 16
+wait 50
+expect birdloop 0
+wait 16000
+expect flying 0
+expect drone0 0
+expect drone1 0
+expect drone2 0
+# a key of the lower octave shoots its bird once; black keys and the top F do nothing
+tapkey 6
+wait 1200
+expect bird 3
+expect flying 1
+expect drone3 >30
+expect drone0 0
+tapkey 1
+tapkey 24
+wait 50
+expect bird 3
+expect flying 1
+wait 14000
+expect flying 0
+# the angle is the note, the speed the intensity
+expect birdang3 4
+expect birdnote3 43
+turn SELECT 3
+wait 50
+expect birdang3 7
+expect birdnote3 50
+shot birds_aim.png
+turn SELECT 30
+wait 50
+expect birdang3 16
+turn SELECT -30
+wait 50
+expect birdang3 1
+turn SELECT 7
+turn K1 -30
+wait 50
+expect birdpush3 1
+tapkey 6
+wait 900
+expect drone3 <40
+turn K1 30
+wait 50
+expect birdpush3 20
+wait 9000
+tapkey 6
+wait 1800
+expect drone3 >75
+wait 14000
+# its sound, the flight's time and the ring
+turn K2 -4
+wait 50
+expect birdsound3 5
+turn K3 -20
+wait 50
+expect birdtime 1
+turn K3 20
+wait 50
+expect birdtime 8
+turn K3 -7
+turn K4 -20
+wait 50
+expect birdring 1
+turn K4 20
+wait 50
+expect birdring 8
+# a long ring goes on after the landing
+turn K1 -8
+wait 50
+tapkey 6
+wait 6000
+expect flying 0
+expect drone3 >20
+turn K4 -5
+# stopped, everything hangs still and is silent; a key starts it again
+tapkey 0
+wait 700
+tap PLAY
+wait 1500
+expect drone0 0
+expect flying 1
+tapkey 2
+wait 700
+expect running 1
+expect drone1 >10
+# key, scale, repeat with SEL
+turn ALGO 2
+wait 50
+expect key 2
+expect birdnote0 50
+turn ALGO -2
+tap SEL
+wait 50
+expect birdloop 2
+# all six
+tapkey 12
+tapkey 16
+tapkey 18
+tapkey 19
+tapkey 21
+wait 50
+expect birdloop 63
+turn K3 4
+wait 3500
+expect flying >4
+shot birds_all.png
+# kept
+tap SAVE
+wait 50
+expect dirty 0
+tap ARP
+wait 50
+shot birds_shuffle.png
+tap SEQ
+wait 50
+expect birdang3 8
+reboot
+wait 600
+expect world 2
+expect birdloop 63
+expect birdsound3 5
+# played on until the castle is down
+turn K3 -4
+wait 60000
+wait 60000
+wait 60000
+expect castle >0
+shot birds_castle.png
+wavstop
+# on to the race
+tap ENV
+wait 1500
+expect world 3
+expect drone0 0
+expect drone5 0

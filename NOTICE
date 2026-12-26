@@ -1,0 +1,14 @@
+Plankton for the FM-1
+
+Plankton's own files are MPL-2.0 (LICENSE). The firmware and the pages in website/ are built with
+fm1-base (https://github.com/charlesvestal/fm1-base, commit d79031f9b4f9fd0aba805d3ef210d4da41baf9f8) and
+felucca-bsp (https://github.com/hugelton/felucca-bsp), both MPL-2.0. Their source is at those addresses, and
+fm1-base's LICENSING.md lists every part and its origin.
+
+website/plankton.fwsc also holds three files of JieLi's AC79 AIoT SDK (uboot.boot, cfg_tool.bin, eq_cfg_hw.bin),
+Copyright (c) Zhuhai Jieli Technology Co., Ltd., Apache-2.0 (LICENSES/Apache-2.0.txt).
+
+The Barlow fonts in website/play/fonts are under the SIL Open Font License 1.1 (OFL.txt beside them).
+
+Plankton is not affiliated with M-VAVE or Nintendo. It is inspired by Luminaria and Hanenbow in Electroplankton,
+and contains nothing from that game.
