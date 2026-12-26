@@ -7,8 +7,8 @@ A firmware for the M-VAVE FM-1 synth, inspired by Electroplankton. The **ENV** b
 - **Leaves:** a launcher shoots fish at a tree. Every bounce off a leaf plays its note and turns the leaf redder.
 - **Birds:** birds shot at a castle drone for as long as they fly.
 - **ArpegiRacer:** a bird, a runner, a car, a boat and a mole play one chord as five arpeggios.
-- **FlowerGrow:** every key plays a soft tone that flies off as a bee. The four flowers it lands on answer with tones
-  of their own.
+- **FlowerGrow:** every key plays a soft tone that flies off as a bee. It lands on four water lilies, seen from
+  above, which answer with tones of their own.
 
 ![The five worlds: arrows, leaves, birds, ArpegiRacer and FlowerGrow](docs/worlds.png)
 
@@ -36,11 +36,11 @@ Then open <http://localhost:8300/play/> to play it, or <http://localhost:8300/> 
 | Control | Leaves | Arrows | Birds | ArpegiRacer | FlowerGrow |
 | --- | --- | --- | --- | --- | --- |
 | Keys | White keys F G A B C D pick a leaf, bottom left to top right, and play it | The 25 keys from the left pick a cell, bottom left to top right, play it, and turn its arrow 45 degrees | White keys F G A B C D shoot birds 1 to 6; an octave higher they switch that bird's repeat | One key: the scale's chord on it. Several held together: just those notes. Either ends the tour | Each plays a soft tone that turns into a bee, eight at most. Every key is put in the scale |
-| SELECT | Turns the leaf, 5 degrees a click | Turns the arrow, 45 degrees a click, both ways | The picked bird's angle, and its note: steeper is higher | Picks the racer: bird, runner, car, boat or mole | Picks one of the four flowers |
-| KNOB1 | The leaf's length, and its note: longer is lower | Speed of the whale | Its speed, and how intense its drone is | The picked racer's instrument, one of nine | The picked flower's height, and its note: taller is higher |
+| SELECT | Turns the leaf, 5 degrees a click | Turns the arrow, 45 degrees a click, both ways | The picked bird's angle, and its note: steeper is higher | Picks the racer: bird, runner, car, boat or mole | Picks one of the four water lilies |
+| KNOB1 | The leaf's length, and its note: longer is lower | Speed of the whale | Its speed, and how intense its drone is | The picked racer's instrument, one of nine | The picked flower's size, and its note: bigger is lower |
 | KNOB2 | The launcher's angle | Speed of the jellyfish | Its drone: hum, reed, organ, glass, growl, choir | Its loudness; at zero it stands still | How far it is open: further is louder, and draws more bees. Closed, bees only knock on it, and one inside sleeps |
 | KNOB3 | The launcher's speed | Speed of the turtle | How long all flights take | Its pattern: up, down, up and down, skip, random | Its petals, 3 to 8: the tones a bee gets out of it |
-| KNOB4 | How often it launches: off, 1 bar, 1/2, 1/4, 1/16 | Speed of the shrimp | How long drones ring on after landing | Its speed, off to 1/32. All start off | Its kind, and its sound: poppy, daisy, bellflower, sunflower, tulip, water lily |
+| KNOB4 | How often it launches: off, 1 bar, 1/2, 1/4, 1/16 | Speed of the shrimp | How long drones ring on after landing | Its speed, off to 1/32. All start off | Its kind, and its sound: red, white, blue, gold, pink, violet |
 | ALGORITHM | Key (with GLO held: tempo) | Tempo (with GLO held: key) | Key (with GLO held: tempo) | Tempo (with GLO held: key) | Key (with GLO held: tempo) |
 | PRESETS | Scale | Scale | Scale | Scale | Scale |
 | SEL | Sound: whale, jellyfish, turtle or shrimp |  | The picked bird's repeat | The next racer | Opens or closes the picked flower |

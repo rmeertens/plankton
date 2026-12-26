@@ -15,7 +15,7 @@ static const float KIND_LEVEL[NKINDS] = {0.75f, 1.0f, 0.9f, 1.0f, 0.9f, 1.15f};
 
 void garden_defaults(song_t *s)
 {
-    static const flower_t F[NFLOWERS] = {{3, 8, 5, KIND_POPPY}, {8, 7, 8, KIND_DAISY}, {5, 0, 6, KIND_BELL}, {10, 8, 4, KIND_TULIP}};
+    static const flower_t F[NFLOWERS] = {{8, 8, 6, 0}, {4, 7, 8, 1}, {6, 0, 7, 2}, {2, 8, 5, 4}};
     uint32_t i;
     for (i = 0; i < NFLOWERS; i++)
         s->flower[i] = F[i];
@@ -25,7 +25,7 @@ int garden_ok(const song_t *s)
 {
     uint32_t i;
     for (i = 0; i < NFLOWERS; i++)
-        if (s->flower[i].tall < 1u || s->flower[i].tall > TALL_MAX || s->flower[i].open > OPEN_MAX ||
+        if (s->flower[i].size < 1u || s->flower[i].size > LILY_MAX || s->flower[i].open > OPEN_MAX ||
             s->flower[i].petals < PETALS_MIN || s->flower[i].petals > PETALS_MAX || s->flower[i].kind >= NKINDS)
             return 0;
     return 1;
@@ -40,7 +40,7 @@ static uint32_t rnd(void)
 }
 
 /* ------------------------------------------------------------------ notes --- */
-int32_t garden_note(const song_t *s, uint32_t f) { return eng_degree(s, 48, (uint32_t)s->flower[f].tall - 1u); }
+int32_t garden_note(const song_t *s, uint32_t f) { return eng_degree(s, 48, LILY_MAX - (uint32_t)s->flower[f].size); }
 
 int32_t garden_key_note(const song_t *s, uint32_t key) { return eng_snap(s, 53 + (int32_t)key) + 12 * s->octave; }
 
@@ -51,15 +51,14 @@ int32_t garden_tone(const song_t *s, uint32_t f, uint32_t key, uint32_t petal)
     int32_t low = garden_note(s, f);
     if (petal & 1u)
         return low + (garden_key_note(s, key) - low + 120) % 12;
-    return eng_degree(s, 48, (uint32_t)s->flower[f].tall - 1u + UP[petal / 2u % (PETALS_MAX / 2)]);
+    return eng_degree(s, 48, LILY_MAX - (uint32_t)s->flower[f].size + UP[petal / 2u % (PETALS_MAX / 2)]);
 }
 
 /* ------------------------------------------------------------------- bees --- */
 void garden_head(uint32_t f, float *x, float *y)
 {
-    float t = garden.tall[f];
-    *x = 36.0f + 56.0f * (float)f;
-    *y = SOIL_Y - (t < 1.0f ? 44.0f * t : 32.0f + 12.0f * t);
+    *x = f & 1u ? 178.0f : 62.0f;
+    *y = f & 2u ? 178.0f : 62.0f;
 }
 
 float garden_bee_at(const bee_t *b, float now, float *x, float *y)
@@ -72,7 +71,7 @@ float garden_bee_at(const bee_t *b, float now, float *x, float *y)
     s = t * t * (3.0f - 2.0f * t);
     if (b->is == BEE_FLY || b->is == BEE_SIT)
         on = s;
-    bow = 4.0f * t * (1.0f - t);                       /* up and over, dancing a little */
+    bow = 4.0f * t * (1.0f - t);                       /* not straight, and dancing a little */
     *x = b->x0 + (x1 - b->x0) * s + 7.0f * bow * fm_sin_turns(0.31f * (now - b->t0));
     *y = b->y0 + (y1 - b->y0) * s - 16.0f * bow + 5.0f * bow * fm_sin_turns(0.23f * (now - b->t0) + 0.2f);
     return on;
@@ -110,7 +109,7 @@ static void send_away(bee_t *b, float now)
 static void choose(bee_t *b, float now, uint32_t not)
 {
     uint32_t i, all = 0, pick, w[NFLOWERS];
-    float x, y;
+    float x, y, fx, fy;
     for (i = 0; i < NFLOWERS; i++)
         w[i] = i == not ? 0u : 1u + song.flower[i].open;
     for (i = 0; i < BEE_SLOTS; i++)
@@ -123,14 +122,14 @@ static void choose(bee_t *b, float now, uint32_t not)
         for (i = 0; pick >= w[i]; i++)
             pick -= w[i];
         garden_bee_at(b, now, &x, &y);
-        x -= 36.0f + 56.0f * (float)i;
-        leave(b, now, BEE_FLY, BEE_MARGIN + (uint32_t)(fm_fabsf(x) * (1.0f / 40.0f)));
+        garden_head(i, &fx, &fy);
+        leave(b, now, BEE_FLY, BEE_MARGIN + (uint32_t)(fm_sqrtf((x - fx) * (x - fx) + (y - fy) * (y - fy)) * (1.0f / 50.0f)));
         b->flower = (uint8_t)i;
         return;
     }
     leave(b, now, BEE_ROAM, BEE_MARGIN + rnd() % 3u);
     b->x1 = 18.0f + (float)(rnd() % 204u);
-    b->y1 = 34.0f + (float)(rnd() % 90u);
+    b->y1 = 30.0f + (float)(rnd() % 180u);
 }
 
 static void hatch(uint32_t key, float now)
@@ -169,13 +168,13 @@ void garden_home(void)
     for (i = 0; i < BEE_SLOTS; i++)
         garden.bee[i].is = BEE_NONE;
     for (i = 0; i < NFLOWERS; i++)
-        garden.tall[i] = 0.0f;                         /* they come up from the soil */
+        garden.size[i] = 0.0f;                         /* they grow anew */
 }
 
 void garden_ping(uint32_t f)
 {
     uint32_t k = song.flower[f].kind % NKINDS;
-    eng_soft(KIND_INST[k], garden_note(&song, f), 0.7f * KIND_LEVEL[k], 0.2f + 0.2f * (float)f);
+    eng_soft(KIND_INST[k], garden_note(&song, f), 0.7f * KIND_LEVEL[k], f & 1u ? 0.74f : 0.26f);
 }
 
 void garden_grow(uint32_t frames)
@@ -183,7 +182,7 @@ void garden_grow(uint32_t frames)
     float k = 1.0f - fm_expf(-(float)frames / (0.7f * SR));
     uint32_t i;
     for (i = 0; i < NFLOWERS; i++)
-        garden.tall[i] += ((float)song.flower[i].tall - garden.tall[i]) * k;
+        garden.size[i] += ((float)song.flower[i].size - garden.size[i]) * k;
 }
 
 void garden_keys(float now, int here)
@@ -207,7 +206,7 @@ void garden_step(uint32_t step)
     for (i = 0; i < BEE_SLOTS; i++) {
         bee_t *b = &garden.bee[i];
         const flower_t *f = &song.flower[b->flower % NFLOWERS];
-        float pan = 0.2f + 0.2f * (float)b->flower, now = (float)step;
+        float pan = b->flower & 1u ? 0.74f : 0.26f, now = (float)step;
         if (b->is == BEE_NONE || (b->is != BEE_SIT && now < b->t1))
             continue;
         if (b->is == BEE_AWAY) {

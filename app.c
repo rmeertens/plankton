@@ -21,10 +21,10 @@
  *   K1 .. K4         its instrument, its loudness, its pattern, its speed or off      ARP  its octaves
  *   SEQ              the tour: four chords of the key, a bar each, until a key is pressed
  *   ALGORITHM        tempo (with GLO held: key)      PRESET      scale
- * The garden (FlowerGrow, garden_view.h): bees made of notes, on four flowers
+ * The garden (FlowerGrow, garden_view.h): bees made of notes, over four water lilies
  *   keys             a soft tone, which flies off as a bee
  *   SELECT           pick a flower                   SEL         open it, close it
- *   K1 .. K4         its height, and with it its note; how far it is open; its petals: the tones a bee gets; its kind and sound
+ *   K1 .. K4         its size, and with it its note; how far it is open; its petals: the tones a bee gets; its kind and sound
  *   ALGORITHM        key (with GLO held: tempo)      PRESET      scale
  * All:
  *   PLAY  start / stop     HOME  back to the start (no fish, no birds, no bees, a whole castle)     OCT- / OCT+  octave

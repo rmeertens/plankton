@@ -7,7 +7,7 @@ tap ENV
 wait 100
 expect world 4
 expect flower 0
-# without a key it is quiet: no bees, no tones. The flowers come up
+# without a key it is quiet: no bees, no tones. The flowers grow
 wait 3000
 expect bees 0
 expect petaltones 0
@@ -27,7 +27,7 @@ expect beenote0 52
 expect beenote1 52
 expect beenote7 60
 expect beenote11 64
-# a flower's tones: its own chord, and the bee's note between, in the octave above the flower's (3 tall: E3)
+# a flower's tones: its own chord, and the bee's note between, in the octave above the flower's (the red one, size 8: E3)
 expect flowernote0 52
 expect tone0-7-0 52
 expect tone0-7-1 60
@@ -76,22 +76,25 @@ tap SEL
 wait 9000
 expect open2 8
 expect petaltones2 >0
-# K1 height, which is its note; K2 how far open; K3 petals; K4 kind (round)
-expect tall2 5
+# K1 size, which is its note, a bigger one lower; K2 how far open; K3 petals; K4 kind (round)
+expect size2 6
 expect flowernote2 57
-turn K1 1
+turn K1 -1
 wait 50
 expect flowernote2 60
-turn K1 20
-wait 50
-expect tall2 10
 turn K1 -20
 wait 50
-expect tall2 1
+expect size2 1
+expect flowernote2 69
+wait 1500
+shot garden_small.png
+turn K1 20
+wait 50
+expect size2 10
 expect flowernote2 48
 wait 1500
-shot garden_low.png
-turn K1 6
+shot garden_big.png
+turn K1 -6
 turn K2 -5
 wait 50
 expect open2 3
@@ -117,11 +120,11 @@ expect kind2 0
 turn K4 -1
 wait 50
 expect kind2 5
-expect tall1 8
+expect size1 4
 expect petals1 8
 expect kind1 1
 wait 1500
-shot garden_lily.png
+shot garden_kind.png
 # key, tempo with GLO, scale, octave
 turn ALGO 2
 wait 50
@@ -150,7 +153,7 @@ expect bees 8
 tapkey 7
 wait 100
 expect running 1
-# HOME: no bees, and the flowers come up again
+# HOME: no bees, and the flowers grow again
 tap HOME
 wait 200
 expect bees 0
@@ -191,7 +194,7 @@ shot garden_shuffle.png
 tap SEQ
 wait 50
 expect kind2 5
-expect tall2 7
+expect size2 4
 reboot
 wait 600
 expect world 4

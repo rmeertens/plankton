@@ -1,25 +1,29 @@
 /* SPDX-License-Identifier: MPL-2.0 */
-/* The garden's picture and controls: four flowers in the morning sun, and the bees. In app.c, by its canvas. */
+/* The garden's picture and controls: a pond from above, four water lilies on their pads, and the bees over them. In app.c,
+ * by its canvas. */
 #pragma once
 
-static const char *const KIND_NAME[NKINDS] = {"POPPY", "DAISY", "BELLFLOWER", "SUNFLOWER", "TULIP", "WATER LILY"};
-/* a kind's looks: its petals' length, half width, where they are widest (1: the middle, more: towards the tip) and how
- * pointed; their colours from the middle out; the middle's */
-static const struct { float len, half, far, sharp; uint16_t deep, edge, heart, seed; } LOOKS[NKINDS] = {
-    {23.0f, 12.0f, 2.2f, 0.5f, RGB(170, 12, 24), RGB(255, 84, 48), RGB(44, 24, 50), RGB(130, 210, 90)},
-    {24.0f, 6.0f, 1.8f, 0.5f, RGB(214, 206, 236), RGB(255, 255, 255), RGB(255, 200, 30), RGB(236, 140, 10)},
-    {24.0f, 9.0f, 0.9f, 1.0f, RGB(50, 40, 170), RGB(120, 130, 255), RGB(230, 240, 255), RGB(255, 226, 110)},
-    {25.0f, 7.0f, 1.0f, 1.0f, RGB(240, 130, 0), RGB(255, 224, 40), RGB(98, 50, 20), RGB(190, 110, 40)},
-    {28.0f, 8.6f, 1.0f, 0.9f, RGB(196, 20, 110), RGB(255, 130, 180), RGB(255, 236, 130), RGB(60, 90, 40)},
-    {25.0f, 9.0f, 1.2f, 1.1f, RGB(250, 190, 240), RGB(166, 60, 200), RGB(255, 214, 60), RGB(255, 246, 190)}};
+static const char *const KIND_NAME[NKINDS] = {"RED LILY", "WHITE LILY", "BLUE LILY", "GOLD LILY", "PINK LILY", "VIOLET LILY"};
+/* a kind's looks: its petals' half width for their length, where they are widest (1: the middle, more: towards the tip) and
+ * how pointed; their colours from the middle out; the inner petals' tips */
+static const struct { float half, far, sharp; uint16_t deep, edge, inner; } LOOKS[NKINDS + 1] = {
+    {0.34f, 1.2f, 0.8f, RGB(150, 6, 50), RGB(250, 70, 80), RGB(255, 130, 120)},
+    {0.29f, 1.3f, 0.9f, RGB(226, 220, 170), RGB(255, 255, 255), RGB(255, 255, 240)},
+    {0.24f, 1.0f, 1.1f, RGB(60, 50, 190), RGB(130, 160, 255), RGB(190, 206, 255)},
+    {0.32f, 1.4f, 0.8f, RGB(236, 130, 10), RGB(255, 222, 70), RGB(255, 240, 150)},
+    {0.32f, 1.1f, 0.9f, RGB(255, 226, 236), RGB(250, 100, 170), RGB(255, 170, 210)},
+    {0.27f, 0.9f, 1.0f, RGB(110, 20, 150), RGB(206, 120, 250), RGB(232, 180, 255)},
+    {0.32f, 0.9f, 1.0f, RGB(50, 130, 56), RGB(156, 220, 100), 0}};                             /* (the green round a bud) */
 #define PROF 32
-static uint8_t petal_wide[NKINDS][PROF + 1];               /* a petal's half width along it, 0 .. 255 */
-static uint16_t morning[64];
-static uint8_t knoll[240], hills[240];                     /* the near one, and those behind */
+#define NRINGS 10
+static uint8_t petal_wide[NKINDS + 1][PROF + 1];               /* a petal's half width along it, 0 .. 255 */
+static uint16_t pond[64];
 static struct {
     float open[NFLOWERS];                                  /* as drawn: it follows the song's, slowly */
     uint8_t light[NFLOWERS][PETALS_MAX];                   /* a petal's light after its tone, fading */
     uint8_t shake[NFLOWERS];                               /* after a knock */
+    struct { float x, y; uint32_t at; uint16_t c; } ring[NRINGS];        /* on the water, going out: one for each tone */
+    uint32_t nring, seen_keys;
     uint32_t tones[NFLOWERS], knocks[NFLOWERS], key_tones[27];
     uint8_t key_light[27];
     flower_t other[NFLOWERS];                              /* the flowers before the last shuffle */
@@ -31,12 +35,8 @@ static void garden_view_init(void)
 {
     uint32_t i, k;
     for (i = 0; i < 64u; i++)
-        morning[i] = swap16(i < 44u ? mix(RGB(112, 196, 236), RGB(206, 240, 236), i * 32u / 44u) : mix(RGB(206, 240, 236), RGB(255, 240, 200), (i - 44u) * 32u / 20u));
-    for (i = 0; i < 240u; i++)
-        knoll[i] = (uint8_t)(180.0f + 9.0f * fm_sin_turns((float)i / 210.0f + 0.4f) + 4.0f * fm_sin_turns((float)i / 83.0f));
-    for (i = 0; i < 240u; i++)
-        hills[i] = (uint8_t)(160.0f + 6.0f * fm_sin_turns((float)i / 97.0f + 0.6f) + 4.0f * fm_sin_turns((float)i / 41.0f));
-    for (k = 0; k < NKINDS; k++)
+        pond[i] = swap16(mix(RGB(10, 72, 92), RGB(56, 172, 164), i >> 1));
+    for (k = 0; k <= NKINDS; k++)
         for (i = 0; i <= PROF; i++) {                      /* sin(pi t^far)^sharp */
             float t = (float)i / PROF, s = i && i < PROF ? fm_sin_turns(0.5f * fm_exp2f(LOOKS[k].far * fm_log2f(t))) : 0.0f;
             petal_wide[k][i] = (uint8_t)(255.0f * (s > 1e-4f ? fm_exp2f(LOOKS[k].sharp * fm_log2f(s)) : 0.0f));
@@ -88,9 +88,9 @@ static void garden_knob(uint32_t k, int32_t e)
         garden_pick(e);
         return;
     case EN_K1:
-        f->tall = (uint8_t)clamp(f->tall + e, 1, TALL_MAX);
+        f->size = (uint8_t)clamp(f->size + e, 1, LILY_MAX);
         note_name(garden_note(&song, ui.flower), t);
-        app_say("HEIGHT", t);
+        app_say("SIZE", t);
         garden_ping_ui();
         break;
     case EN_K2:
@@ -123,10 +123,10 @@ static void swap_garden(void)
     }
 }
 
-/* four new flowers: of different kinds and heights, at most one of them a bud */
+/* four new flowers: of different kinds and sizes, at most one of them a bud */
 static void shuffle_garden(void)
 {
-    uint32_t i, j, kinds = 0, talls = 0, bud;
+    uint32_t i, j, kinds = 0, sizes = 0, bud;
     ui.seed ^= plat_ms() * 2654435761u + 1u;
     if (!ui.seed)
         ui.seed = 1;
@@ -138,10 +138,10 @@ static void shuffle_garden(void)
             ;
         kinds |= 1u << j;
         f->kind = (uint8_t)j;
-        for (j = 1u + (rnd() >> 9) % TALL_MAX; talls >> j & 1u; j = j % TALL_MAX + 1u)
+        for (j = 1u + (rnd() >> 9) % LILY_MAX; sizes >> j & 1u; j = j % LILY_MAX + 1u)
             ;
-        talls |= 1u << j;
-        f->tall = (uint8_t)j;
+        sizes |= 1u << j;
+        f->size = (uint8_t)j;
         f->petals = (uint8_t)(PETALS_MIN + (rnd() >> 9) % (PETALS_MAX - PETALS_MIN + 1u));
         f->open = (uint8_t)(i == bud ? 0u : 4u + (rnd() >> 9) % (OPEN_MAX - 3u));
     }
@@ -150,12 +150,12 @@ static void shuffle_garden(void)
 
 /* ----------------------------------------------------------------- screen --- */
 /* a petal of a kind from x0, y0 along ux, uy; light 0..255: its tone has just sounded */
-static void draw_petal(float x0, float y0, float ux, float uy, float len, float half, uint32_t kind, uint32_t light, int32_t top)
+static void draw_petal(float x0, float y0, float ux, float uy, float len, float half, uint32_t kind, uint32_t light, int inner, int32_t top)
 {
     float x1 = x0 + ux * len, y1 = y0 + uy * len, k = PROF / len;
     int32_t xa = (int32_t)(fm_minf(x0, x1) - half), xb = (int32_t)(fm_maxf(x0, x1) + half) + 1, x, y;
     int32_t ya = (int32_t)(fm_minf(y0, y1) - half), yb = (int32_t)(fm_maxf(y0, y1) + half) + 1;
-    uint16_t deep = mix(LOOKS[kind].deep, C_WHITE, light >> 3), edge = mix(LOOKS[kind].edge, C_WHITE, light >> 3);
+    uint16_t deep = mix(LOOKS[kind].deep, C_WHITE, light >> 3), edge = mix(inner ? LOOKS[kind].inner : LOOKS[kind].edge, C_WHITE, light >> 3);
     uint16_t line = mix(LOOKS[kind].deep, RGB(40, 30, 90), 9);
     xa = xa < 0 ? 0 : xa;
     xb = xb > 239 ? 239 : xb;
@@ -185,57 +185,104 @@ static void draw_petal(float x0, float y0, float ux, float uy, float len, float 
     }
 }
 
-static float wind(uint32_t f, uint32_t now)                /* how far a flower's head is swayed */
+static float petal_len(uint32_t f) { return (20.0f + 2.2f * garden.size[f]) * fm_clampf(garden.size[f], 0.1f, 1.0f); }
+
+/* how a flower rocks on the water: moved, and turned */
+static void rock(uint32_t f, uint32_t now, float *x, float *y, float *turn)
 {
-    float shake = gv.shake[f] ? 0.02f * (float)gv.shake[f] * fm_sin_turns((float)(now % 130u) / 130.0f) : 0.0f;
-    return (0.8f + 0.45f * garden.tall[f]) * fm_sin_turns((float)((now + f * 900u) % 4300u) / 4300.0f) + shake;
+    float shake = gv.shake[f] ? 0.016f * (float)gv.shake[f] * fm_sin_turns((float)(now % 130u) / 130.0f) : 0.0f;
+    *x = 1.6f * fm_sin_turns((float)((now + f * 900u) % 5300u) / 5300.0f) + shake;
+    *y = 1.6f * fm_sin_turns((float)((now + f * 1300u) % 6100u) / 6100.0f);
+    *turn = 0.03f * fm_sin_turns((float)((now + f * 2100u) % 9700u) / 9700.0f) + 0.09f * (float)f;
 }
 
-/* where petal i of a flower points, in turns: together, upright, while it is closed; all the way round when open */
-static float petal_turn(uint32_t f, uint32_t i)
+static float petal_turn(uint32_t f, uint32_t i, float turn) { return turn + (float)i / (float)song.flower[f].petals; }
+
+/* its pad: a round leaf with a notch, light veins, a darker rim, and its shadow in the water */
+static void draw_pad(float x0, float y0, float r, float turn, int32_t top)
 {
-    float n = (float)song.flower[f].petals, o = gv.open[f];
-    return ((float)i - 0.5f * (n - 1.0f)) / n * (0.10f + 0.90f * o);
+    float ux = fm_sin_turns(turn), uy = -fm_sin_turns(turn + 0.25f);
+    int32_t xa = clamp((int32_t)(x0 - r), 0, 239), xb = clamp((int32_t)(x0 + r) + 7, 0, 239), x, y;
+    int32_t ya = (int32_t)(y0 - r), yb = (int32_t)(y0 + r) + 8;
+    uint32_t i;
+    ya = ya < top ? top : ya;
+    yb = yb > top + STRIP - 1 ? top + STRIP - 1 : yb;
+    for (y = ya; y <= yb; y++) {
+        uint16_t *p = &cv_px[(y - top) * 240];
+        for (x = xa; x <= xb; x++) {
+            float dx = (float)x - x0, dy = (float)y - y0, d2 = dx * dx + dy * dy, a = dx * ux + dy * uy, b = fm_fabsf(dx * uy - dy * ux);
+            if (d2 < r * r && b > 0.26f * a) {
+                float in = r * r - d2;
+                p[x] = swap16(in < 2.0f * r ? RGB(24, 96, 50) : in < 5.0f * r ? RGB(120, 196, 84) : mix(RGB(66, 158, 70), RGB(44, 124, 62), (uint32_t)(32.0f * d2 / (r * r))));
+            } else {                                       /* (the shadow, down and to the right) */
+                dx -= 5.0f;
+                dy -= 6.0f;
+                if (dx * dx + dy * dy < r * r)
+                    p[x] = swap16(mix(swap16(p[x]), RGB(2, 26, 44), 13));
+            }
+        }
+    }
+    for (i = 1; i < 9u; i++) {
+        float t = turn + (float)i / 9.0f, c = fm_sin_turns(t), s = -fm_sin_turns(t + 0.25f);
+        limb(x0, y0 - (float)top, x0 + 0.86f * r * c, y0 + 0.86f * r * s - (float)top, 0.3f, RGB(96, 180, 84));
+    }
 }
 
-static void draw_flower(uint32_t f, float x, float y, uint32_t now, int32_t top)
+/* a flower from above: open, two rings of petals round golden threads; closed, the petals drawn in over them */
+static void draw_flower(uint32_t f, float x, float y, float turn, int32_t top)
 {
     const flower_t *w = &song.flower[f];
-    uint32_t kind = w->kind % NKINDS, i, n = w->petals, j;
-    float o = gv.open[f], grown = fm_clampf(garden.tall[f], 0.15f, 1.0f), root = 36.0f + 56.0f * (float)f, px = root, py = SOIL_Y;
-    float half = LOOKS[kind].half * (n > 5u ? 1.0f - 0.07f * (float)(n - 5u) : 1.0f + 0.12f * (float)(5u - n)) * (0.62f + 0.38f * o);
-    float len = LOOKS[kind].len * (0.84f + 0.16f * o) * grown;
-    int32_t back;
-    for (i = 1; i <= 6u; i++) {                            /* the stem, bent by the wind */
-        float t = (float)i / 6.0f, qx = root + (x - root) * t * t + 3.0f * fm_sin_turns(0.5f * t + 0.5f * (float)(f & 1u)), qy = SOIL_Y + (y - SOIL_Y) * t;
-        limb(px, py - (float)top, qx, qy - (float)top, 1.6f, RGB(46, 140, 60));
-        px = qx;
-        py = qy;
-    }
-    for (i = 0; i < 2u; i++) {                             /* two leaves */
-        float s = i ? 1.0f : -1.0f, up = (SOIL_Y - y) * (i ? 0.34f : 0.16f);
-        draw_leaf(root + (x - root) * 0.1f, SOIL_Y - up, s * 0.82f, -0.57f, (13.0f + 0.9f * garden.tall[f]) * grown, 4.5f * grown, RGB(96, 200, 84), RGB(30, 116, 60), 0, 0, top);
-    }
-    if (y > (float)(top + STRIP) + 32.0f || y < (float)top - 32.0f)
+    uint32_t kind = w->kind % NKINDS, i, n = w->petals;
+    float o = gv.open[f], len = petal_len(f), wide = LOOKS[kind].half * len * (n > 5u ? 1.0f - 0.08f * (float)(n - 5u) : 1.0f + 0.14f * (float)(5u - n));
+    float r = 0.21f * len * o, pad = len + 7.0f;
+    if (y - pad > (float)(top + STRIP) || y + pad + 8.0f < (float)top)
         return;
-    for (back = 1; back >= 0; back--)                      /* every other petal lies behind */
-        for (i = 0; i < n; i++) {
-            float a = petal_turn(f, i), ux = fm_sin_turns(a), uy = -fm_sin_turns(a + 0.25f);
-            if ((i & 1u) == (uint32_t)back)
-                draw_petal(x, y, ux, uy, len, half * grown, kind, gv.light[f][i], top);
+    draw_pad(x + 2.0f, y + 3.0f, pad, 0.37f + 1.7f * turn, top);
+    if (o < 0.8f)                                          /* the green leaves round a bud */
+        for (i = 0; i < 4u; i++) {
+            float a = turn + 0.125f + 0.25f * (float)i;
+            draw_petal(x, y, fm_sin_turns(a), -fm_sin_turns(a + 0.25f), 0.62f * len, 0.2f * len, NKINDS, 0, 0, top);
         }
-    if (o < 0.6f)                                          /* what holds a bud together */
-        for (i = 0; i < 3u; i++) {
-            float a = ((float)i - 1.0f) * (0.07f + 0.25f * o);
-            draw_leaf(x, y + 2.0f, fm_sin_turns(a), -fm_sin_turns(a + 0.25f), 15.0f * grown, 5.0f, RGB(96, 200, 84), RGB(36, 130, 60), 0, 0, top);
-        }
-    if (o > 0.12f) {
-        float r = (kind == KIND_SUN ? 9.5f : 6.5f) * fm_minf(1.0f, o * 1.4f);
-        disc(x, y, r, 0.0f, LOOKS[kind].heart, 0, 0, top);
-        for (j = 0; j < 6u && r > 4.0f; j++)
-            cv_rect((int32_t)(x + 0.62f * r * fm_sin_turns((float)j / 6.0f)) - 1, (int32_t)(y + 0.62f * r * fm_sin_turns((float)j / 6.0f + 0.25f)) - 1 - top, 2, 2, LOOKS[kind].seed);
+    for (i = 0; i < n; i++) {
+        float a = petal_turn(f, i, turn);
+        draw_petal(x, y, fm_sin_turns(a), -fm_sin_turns(a + 0.25f), len * (0.46f + 0.54f * o), wide * (0.62f + 0.38f * o), kind, gv.light[f][i], 0, top);
     }
-    (void)now;
+    for (i = 0; i < n; i++) {
+        float a = petal_turn(f, i, turn) + 0.5f / (float)n;
+        draw_petal(x, y, fm_sin_turns(a), -fm_sin_turns(a + 0.25f), len * (0.34f + 0.31f * o), wide * (0.5f + 0.2f * o), kind, gv.light[f][i] >> 1, 1, top);
+    }
+    if (r < 1.5f)
+        return;
+    disc(x, y, r, 0.0f, RGB(240, 150, 20), 0, 0, top);
+    for (i = 0; i < 11u; i++) {
+        float a = turn + (float)i / 11.0f;
+        cv_rect((int32_t)(x + 1.05f * r * fm_sin_turns(a)) - 1, (int32_t)(y + 1.05f * r * fm_sin_turns(a + 0.25f)) - 1 - top, 2, 2, RGB(255, 226, 90));
+    }
+    disc(x, y, 0.5f * r, 0.0f, RGB(255, 236, 130), 0, 0, top);
+}
+
+/* a ring w wide on the water, its strength 0 .. 32 */
+static void ripple(float x0, float y0, float r, float w, uint16_t c, uint32_t strength, int32_t top)
+{
+    float hi = (r + w) * (r + w), lo = r > w ? (r - w) * (r - w) : 0.0f;
+    int32_t y, x, side, ya = (int32_t)(y0 - r - w), yb = (int32_t)(y0 + r + w) + 1;
+    ya = ya < top ? top : ya;
+    yb = yb > top + STRIP - 1 ? top + STRIP - 1 : yb;
+    for (y = ya; y <= yb; y++) {
+        uint16_t *p = &cv_px[(y - top) * 240];
+        float dy = (float)y - y0, d2 = dy * dy;
+        int32_t a, b;
+        if (d2 >= hi)
+            continue;
+        b = (int32_t)fm_sqrtf(hi - d2);
+        a = d2 < lo ? (int32_t)fm_sqrtf(lo - d2) : 0;
+        for (side = -1; side <= 1; side += 2)
+            for (x = a + (a == 0 && side < 0); x <= b; x++) {
+                int32_t xx = (int32_t)x0 + side * x;
+                if (xx >= 0 && xx < 240)
+                    p[xx] = swap16(mix(swap16(p[xx]), c, strength));
+            }
+    }
 }
 
 /* a key's colour, all the way round the rainbow in an octave */
@@ -246,32 +293,43 @@ static uint16_t tone_rgb(uint32_t key)
     return mix(C[v / 32u], C[(v / 32u + 1u) % 7u], v % 32u);
 }
 
-static void draw_bee(float x, float y, int side, uint32_t key, float young, uint32_t light, uint32_t now, int still, int32_t top)
+/* a bee from above, flying along ux, uy; high: how far over the water, 0 .. 1 */
+static void draw_bee(float x, float y, float ux, float uy, uint32_t key, float young, float high, uint32_t light, uint32_t now, int still, int32_t top)
 {
-    uint16_t c = tone_rgb(key);
-    float flap = still && (now >> 9) % 3u ? 0.6f : (now / 34u) & 1u ? 1.0f : 0.35f, s = side ? 1.0f : -1.0f;
-    int32_t i, x0 = (int32_t)x, y0 = (int32_t)y - top;
+    uint16_t c = tone_rgb(key), dark = RGB(56, 32, 20);
+    float flap = still && (now >> 9) % 3u ? 0.25f : (now / 34u) & 1u ? 1.0f : 0.45f, yy = y - (float)top;
+    int32_t i;
     if (y < (float)top - 40.0f || y > (float)(top + STRIP) + 40.0f)
         return;
-    if (young > 0.0f) {                                    /* still a tone: a ball of light, and rings going out from it */
-        float r = 5.0f + 30.0f * (1.0f - young);
-        for (i = 0; i < 28; i++)
-            cv_rect((int32_t)(x + r * fm_sin_turns((float)i / 28.0f)) - 1, (int32_t)(y + r * fm_sin_turns((float)i / 28.0f + 0.25f)) - 1 - top, 2, 2, mix(c, C_WHITE, (uint32_t)(20.0f * young)));
-        disc(x, y, 3.0f + 5.0f * young, 12.0f, mix(c, C_WHITE, 14), c, (uint32_t)(30.0f * young), top);
+    if (young > 0.0f) {                                    /* still a tone: a ball of light */
+        disc(x, y, 3.0f + 5.0f * young, 14.0f, mix(c, C_WHITE, 14), c, (uint32_t)(30.0f * young), top);
         if (young > 0.55f)
             return;
     }
-    disc(x, y, 5.0f, 7.0f, c, c, 9u + (light >> 4), top);      /* its note's light round it */
-    disc(x - 2.0f - 1.5f * s, y - 6.0f, 1.5f + 3.0f * flap, 1.5f, RGB(236, 246, 255), RGB(200, 226, 255), 20, top);
-    disc(x + 2.0f - 1.5f * s, y - 6.5f, 1.5f + 3.0f * flap, 1.5f, RGB(250, 253, 255), RGB(200, 226, 255), 20, top);
-    disc(x - 2.5f * s, y, 4.6f, 0.0f, RGB(255, 204, 30), 0, 0, top);
-    disc(x + 1.5f * s, y, 4.8f, 0.0f, RGB(255, 214, 40), 0, 0, top);
-    cv_rect(x0 - (side ? 4 : -2), y0 - 4, 2, 9, RGB(60, 34, 20));
-    cv_rect(x0 - (side ? 0 : 1), y0 - 4, 2, 9, RGB(60, 34, 20));
-    cv_rect(x0 + (side ? 3 : -5), y0 - 2, 2, 2, RGB(40, 20, 20));      /* the eye, a feeler, the sting */
-    cv_rect(x0 + (side ? 5 : -5), y0 - 6, 1, 3, RGB(60, 34, 20));
-    cv_rect(x0 + (side ? 6 : -7), y0 - 7, 2, 2, c);
-    cv_rect(x0 + (side ? -9 : 8), y0, 2, 1, RGB(60, 34, 20));
+    disc(x + 3.0f + 5.0f * high, y + 4.0f + 7.0f * high, 0.0f, 8.0f, 0, RGB(4, 24, 40), 22, top);      /* its shadow */
+    disc(x, y, 4.0f, 8.0f, c, c, 8u + (light >> 4), top);  /* its note's light round it */
+    limb(x - 5.5f * ux, yy - 5.5f * uy, x + 1.5f * ux, yy + 1.5f * uy, 4.2f, RGB(255, 206, 36));
+    for (i = 0; i < 3; i++) {                              /* its stripes, a sting */
+        float a = -6.8f + 3.2f * (float)i, w = i ? 3.2f : 1.6f;
+        limb(x + a * ux - w * uy, yy + a * uy + w * ux, x + a * ux + w * uy, yy + a * uy - w * ux, 0.6f, dark);
+    }
+    limb(x - 10.5f * ux, yy - 10.5f * uy, x - 9.0f * ux, yy - 9.0f * uy, 0.4f, dark);
+    disc(x + 5.5f * ux, y + 5.5f * uy, 3.2f, 0.0f, dark, 0, 0, top);
+    for (i = -1; i <= 1; i += 2) {                         /* a feeler and a wing on each side */
+        float s = (float)i, sx = -uy * s, sy = ux * s, b = 0.75f - 0.5f * flap;
+        limb(x + 7.0f * ux + 1.0f * sx, yy + 7.0f * uy + 1.0f * sy, x + 10.5f * ux + 3.0f * sx, yy + 10.5f * uy + 3.0f * sy, 0.4f, dark);
+        limb(x + 1.0f * ux + 3.0f * sx, yy + 1.0f * uy + 3.0f * sy, x + (1.0f - 7.0f * b) * ux + (4.0f + 5.0f * flap) * sx,
+             yy + (1.0f - 7.0f * b) * uy + (4.0f + 5.0f * flap) * sy, 2.4f, RGB(226, 244, 255));
+    }
+}
+
+static void add_ring(float x, float y, uint16_t c, uint32_t now)
+{
+    uint32_t i = gv.nring++ % NRINGS;
+    gv.ring[i].x = x;
+    gv.ring[i].y = y;
+    gv.ring[i].c = c;
+    gv.ring[i].at = now;
 }
 
 static void garden_moved(void)                             /* what the picture remembers from one frame to the next */
@@ -279,8 +337,16 @@ static void garden_moved(void)                             /* what the picture r
     uint32_t i, k, now = plat_ms();
     float slow = fm_minf(1.0f, (float)(now - gv.drawn) * (1.0f / 260.0f));
     gv.drawn = now;
+    for (; gv.seen_keys != gctl.w; gv.seen_keys++) {       /* a tone falls into the pond */
+        uint32_t key = gctl.key[gv.seen_keys & 15u];
+        add_ring(KEY_X(key), 226.0f, mix(tone_rgb(key), C_WHITE, 10), now);
+    }
     for (i = 0; i < NFLOWERS; i++) {
         uint32_t t = garden.tones[i], n = garden.knocks[i];
+        float x, y;
+        garden_head(i, &x, &y);
+        if (t != gv.tones[i])
+            add_ring(x, y, mix(LOOKS[song.flower[i].kind % NKINDS].edge, C_WHITE, 12), now);
         gv.open[i] += ((float)song.flower[i].open / OPEN_MAX - gv.open[i]) * slow;
         for (k = 0; k < PETALS_MAX; k++)
             gv.light[i][k] = (uint8_t)(gv.light[i][k] - (gv.light[i][k] + 7u) / 8u);
@@ -311,91 +377,97 @@ static void garden_leds(uint32_t *lit, uint32_t *mid)
 
 static void draw_garden(void)
 {
+    static const uint8_t WEED[12][2] = {{120, 118}, {112, 126}, {127, 127}, {8, 121}, {15, 114}, {122, 12}, {114, 20}, {121, 231}, {128, 224}, {230, 122}, {224, 115}, {119, 110}};
     uint32_t now = plat_ms(), i, k, strip, asleep = 0;
-    float fx[NFLOWERS], fy[NFLOWERS], bx[BEE_SLOTS], by[BEE_SLOTS], young[BEE_SLOTS], t;
-    uint8_t side[BEE_SLOTS], show[BEE_SLOTS];
+    float fx[NFLOWERS], fy[NFLOWERS], ft[NFLOWERS], bx[BEE_SLOTS], by[BEE_SLOTS], ux[BEE_SLOTS], uy[BEE_SLOTS], young[BEE_SLOTS], high[BEE_SLOTS], t;
+    uint8_t show[BEE_SLOTS];
     bee_t b[BEE_SLOTS];
     int32_t x, y;
     garden_moved();
     for (i = 0; i < NFLOWERS; i++) {                       /* one moment for all three strips */
+        float rx, ry;
         garden_head(i, &fx[i], &fy[i]);
-        fx[i] += wind(i, now);
+        rock(i, now, &rx, &ry, &ft[i]);
+        fx[i] += rx;
+        fy[i] += ry;
     }
     t = garden.now;
     for (i = 0; i < BEE_SLOTS; i++) {
-        float on, ax, ay;
+        float on, ax, ay, v;
         b[i] = garden.bee[i];
         show[i] = b[i].is != BEE_NONE;
         if (!show[i])
             continue;
         on = garden_bee_at(&b[i], t, &bx[i], &by[i]);
-        garden_bee_at(&b[i], t + 0.3f, &ax, &ay);
-        side[i] = ax >= bx[i];
-        young[i] = b[i].visits || b[i].is == BEE_SIT ? 0.0f : fm_clampf(1.0f - (t - b[i].t0) * 0.36f, 0.0f, 1.0f);
-        if (b[i].is == BEE_ROAM && b[i].y0 < 225.0f)
-            young[i] = 0.0f;
+        garden_bee_at(&b[i], t + 0.4f, &ax, &ay);
+        ax -= bx[i];
+        ay -= by[i];
+        high[i] = 1.0f - on;
+        young[i] = b[i].visits || b[i].is == BEE_SIT || b[i].y0 < 225.0f ? 0.0f : fm_clampf(1.0f - (t - b[i].t0) * 0.36f, 0.0f, 1.0f);
         if (on > 0.0f) {
+            float a, out;
             k = b[i].flower % NFLOWERS;
-            bx[i] += on * wind(k, now);
+            garden_head(k, &a, &out);
+            bx[i] += on * (fx[k] - a);
+            by[i] += on * (fy[k] - out);
             if (b[i].is == BEE_SIT && gv.open[k] < 0.15f && b[i].petal < PETALS_MAX) {      /* shut in: asleep */
                 show[i] = 0;
                 asleep |= 1u << k;
-            } else if (!song.flower[k].open) {
-                by[i] -= 24.0f * on;                       /* on top of the bud */
-            } else {
-                float a = petal_turn(k, b[i].petal ? (uint32_t)(b[i].petal - 1u) % song.flower[k].petals : 0u);
-                bx[i] += on * 13.0f * fm_sin_turns(a);
-                by[i] -= on * 13.0f * fm_sin_turns(a + 0.25f);
-                if (b[i].is == BEE_SIT)
-                    side[i] = fm_sin_turns(a) >= 0.0f;
+            }
+            a = petal_turn(k, b[i].petal ? (uint32_t)(b[i].petal - 1u) % song.flower[k].petals : 0u, ft[k]);
+            out = song.flower[k].open ? on * 0.62f * petal_len(k) : 0.0f;
+            bx[i] += out * fm_sin_turns(a);
+            by[i] -= out * fm_sin_turns(a + 0.25f);
+            if (b[i].is == BEE_SIT) {
+                ax = fm_sin_turns(a);
+                ay = -fm_sin_turns(a + 0.25f);
             }
         }
+        v = fm_sqrtf(ax * ax + ay * ay);
+        ux[i] = v > 0.01f ? ax / v : 0.0f;
+        uy[i] = v > 0.01f ? ay / v : -1.0f;
     }
     for (strip = 0; strip < 240 / STRIP; strip++) {
         int32_t top = (int32_t)strip * STRIP;
         cv_begin(240, STRIP, C_BLACK);
-        for (y = 0; y < STRIP; y++) {
+        for (y = 0; y < STRIP; y++) {                      /* the water: lighter to the middle, dithered */
+            int32_t dy = y + top - 110;
             uint16_t *p = &cv_px[y * 240];
-            int32_t v = (y + top) * 22, yy = y + top;
-            uint16_t grass = swap16(mix(RGB(126, 206, 96), RGB(58, 150, 74), (uint32_t)clamp((yy - 168) * 32 / 72, 0, 32)));
-            for (x = 0; x < 240; x++)
-                p[x] = yy > knoll[x] ? grass : yy > hills[x] ? swap16(RGB(164, 222, 170)) : morning[clamp((v + (((x ^ y) & 1) * 2 + (y & 1)) * 16) >> 6, 0, 63)];
-        }
-        disc(206.0f, 30.0f, 15.0f, 26.0f, RGB(255, 246, 190), RGB(255, 244, 200), 18, top);
-        for (i = 0; i < 2u; i++) {                         /* clouds */
-            float cx = (float)((now / (130u + 50u * i) + i * 150u) % 320u) - 40.0f, cy = 34.0f + 34.0f * (float)i;
-            disc(cx - 11.0f, cy + 2.0f, 7.0f, 0.0f, RGB(238, 250, 255), 0, 0, top);
-            disc(cx, cy - 2.0f, 10.0f, 0.0f, RGB(244, 252, 255), 0, 0, top);
-            disc(cx + 12.0f, cy + 2.0f, 7.0f, 0.0f, RGB(238, 250, 255), 0, 0, top);
-        }
-        for (i = 0; i < 40u; i++) {                        /* blades of grass, and small flowers: one for every few visits */
-            x = (int32_t)(i * 97u % 239u);
-            y = 192 + (int32_t)(i * 31u % 44u) - top;
-            if (i < 22u)
-                cv_rect(x, y - 3, 1, 4, RGB(44, 132, 66));
-            else if (i - 22u < garden.visits / 3u) {
-                uint16_t c = i % 3u == 0u ? RGB(255, 255, 255) : i % 3u == 1u ? RGB(255, 226, 90) : RGB(255, 160, 210);
-                cv_rect(x - 1, y, 3, 1, c);
-                cv_rect(x, y - 1, 1, 3, c);
+            for (x = 0; x < 240; x++) {
+                int32_t dx = x - 100, v = 52 * 64 - (dx * dx + dy * dy) / 10 + (((x ^ y) & 1) * 2 + (y & 1)) * 16;
+                p[x] = pond[clamp(v >> 6, 0, 63)];
             }
         }
-        for (i = 0; i < NFLOWERS; i++) {                   /* the soil, lit under the picked one */
-            float root = 36.0f + 56.0f * (float)i;
-            limb(root - 9.0f, SOIL_Y + 2.0f - (float)top, root + 9.0f, SOIL_Y + 2.0f - (float)top, i == ui.flower ? 7.0f : 5.0f, i == ui.flower ? C_WHITE : RGB(104, 66, 44));
-            if (i == ui.flower)
-                limb(root - 9.0f, SOIL_Y + 2.0f - (float)top, root + 9.0f, SOIL_Y + 2.0f - (float)top, 5.0f, RGB(104, 66, 44));
-            draw_flower(i, fx[i], fy[i], now, top);
+        for (i = 0; i < 9u; i++) {                         /* glints */
+            int32_t w = 5 + (int32_t)(4.0f * fm_sin_turns((float)((now + i * 700u) % 3700u) / 3700.0f));
+            cv_rect(14 + (int32_t)(i * 83u % 205u) - w, 9 + (int32_t)(i * 59u % 226u) - top, 2 * w, 1, RGB(92, 190, 186));
+        }
+        for (i = 0; i < NRINGS; i++) {
+            uint32_t age = now - gv.ring[i].at;
+            if (gv.nring > i && age < 1500u)
+                ripple(gv.ring[i].x, gv.ring[i].y, 8.0f + 0.05f * (float)age, 1.2f, gv.ring[i].c, (1500u - age) / 62u, top);
+        }
+        for (i = 0; i < 12u && i < garden.visits / 3u; i++) {      /* duckweed: a leaf for every few visits */
+            float wx = (float)WEED[i][0] + fm_sin_turns((float)((now + i * 500u) % 4700u) / 4700.0f);
+            disc(wx, (float)WEED[i][1], 3.4f, 0.0f, i % 3u ? RGB(130, 204, 90) : RGB(168, 220, 110), 0, 0, top);
+        }
+        for (i = 0; i < NFLOWERS; i++) {
+            float cx, cy;
+            garden_head(i, &cx, &cy);
+            if (i == ui.flower)                            /* the picked one, in a ring */
+                ripple(cx, cy, 55.0f, 1.0f, C_WHITE, 32, top);
+            draw_flower(i, fx[i], fy[i], ft[i], top);
         }
         for (i = 0; i < NFLOWERS; i++)
             if (asleep >> i & 1u)
                 for (k = 0; k < 2u; k++) {                 /* z, z */
                     float z = (float)((now + k * 900u) % 1800u) / 1800.0f;
-                    cv_text((int32_t)(fx[i] + 8.0f + 9.0f * z), (int32_t)(fy[i] - 26.0f - 16.0f * z) - top, &FONT_XS, "Z", RGB(70, 60, 130));
+                    cv_text((int32_t)(fx[i] + 6.0f + 9.0f * z), (int32_t)(fy[i] - 18.0f - 16.0f * z) - top, &FONT_XS, "Z", C_WHITE);
                 }
         for (i = 0; i < BEE_SLOTS; i++)
             if (show[i])
-                draw_bee(bx[i], by[i], side[i], b[i].key, young[i], gv.key_light[b[i].key % 27u], now + i * 17u, b[i].is == BEE_SIT, top);
-        draw_msg(now, 0, top);
+                draw_bee(bx[i], by[i], ux[i], uy[i], b[i].key, young[i], high[i], gv.key_light[b[i].key % 27u], now + i * 17u, b[i].is == BEE_SIT, top);
+        draw_msg(now, ui.flower < 2u ? 212 : 0, top);      /* away from the picked one */
         cv_blit(0, (uint32_t)top);
         input();
     }
@@ -433,8 +505,8 @@ static int garden_expect(const char *what, int *got)
         *got = garden_note(&song, (uint32_t)atoi(what + 10) % NFLOWERS);
     else if (!strncmp(what, "beenote", 7))
         *got = garden_key_note(&song, (uint32_t)atoi(what + 7) % 27u);
-    else if (!strncmp(what, "tall", 4))
-        *got = song.flower[atoi(what + 4) % NFLOWERS].tall;
+    else if (!strncmp(what, "size", 4))
+        *got = song.flower[atoi(what + 4) % NFLOWERS].size;
     else if (!strncmp(what, "open", 4))
         *got = song.flower[atoi(what + 4) % NFLOWERS].open;
     else if (!strncmp(what, "petals", 6))

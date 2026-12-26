@@ -39,7 +39,7 @@
 
 #define NFLOWERS 4                       /* (dsp/garden.h) */
 #define NKINDS 6
-#define TALL_MAX 10
+#define LILY_MAX 10
 #define OPEN_MAX 8
 #define PETALS_MIN 3
 #define PETALS_MAX 8
@@ -58,7 +58,7 @@ typedef struct {
 } racer_t;
 
 typedef struct {
-    uint8_t tall;                        /* 1 .. TALL_MAX: a step of the scale each */
+    uint8_t size;                        /* 1 .. LILY_MAX: a step of the scale each, a bigger one sounds lower */
     uint8_t open;                        /* 0 closed .. OPEN_MAX */
     uint8_t petals;                      /* PETALS_MIN .. PETALS_MAX: the tones a bee gets out of it */
     uint8_t kind;                        /* KIND_*: its looks and its instrument */
