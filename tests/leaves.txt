@@ -110,6 +110,9 @@ wait 100
 expect world 3
 tap ENV
 wait 100
+expect world 4
+tap ENV
+wait 50
 expect world 0
 expect arrow3 2
 turn ALGO 1

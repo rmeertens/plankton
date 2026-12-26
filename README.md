@@ -1,14 +1,16 @@
 # Plankton for the FM-1
 
-A firmware for the M-VAVE FM-1 synth, inspired by Electroplankton. The **ENV** button steps through four worlds:
+A firmware for the M-VAVE FM-1 synth, inspired by Electroplankton. The **ENV** button steps through five worlds:
 
 - **Arrows:** four plankton follow a 5 by 5 grid of arrows. Every cell is a note, and every plankton has its own
   instrument and speed.
 - **Leaves:** a launcher shoots fish at a tree. Every bounce off a leaf plays its note and turns the leaf redder.
 - **Birds:** birds shot at a castle drone for as long as they fly.
 - **ArpegiRacer:** a bird, a runner, a car, a boat and a mole play one chord as five arpeggios.
+- **FlowerGrow:** every key plays a soft tone that flies off as a bee. The four flowers it lands on answer with tones
+  of their own.
 
-![The four worlds: arrows, leaves, birds and ArpegiRacer](docs/worlds.png)
+![The five worlds: arrows, leaves, birds, ArpegiRacer and FlowerGrow](docs/worlds.png)
 
 > **Not tried on a real FM-1 yet.** It has run in an [FM-1 emulator](https://github.com/joakimeriksson/fm1-emu),
 > where the installer also replaced M-VAVE's V15 firmware with it. The FM-1 keeps its firmware in one place, with no
@@ -29,23 +31,23 @@ Then open <http://localhost:8300/play/> to play it, or <http://localhost:8300/> 
 
 ## Controls
 
-**ENV** goes to the next world: arrows, leaves, birds, ArpegiRacer.
+**ENV** goes to the next world: arrows, leaves, birds, ArpegiRacer, FlowerGrow.
 
-| Control | Leaves | Arrows | Birds | ArpegiRacer |
-| --- | --- | --- | --- | --- |
-| Keys | White keys F G A B C D pick a leaf, bottom left to top right, and play it | The 25 keys from the left pick a cell, bottom left to top right, play it, and turn its arrow 45 degrees | White keys F G A B C D shoot birds 1 to 6; an octave higher they switch that bird's repeat | One key: the scale's chord on it. Several held together: just those notes. Either ends the tour |
-| SELECT | Turns the leaf, 5 degrees a click | Turns the arrow, 45 degrees a click, both ways | The picked bird's angle, and its note: steeper is higher | Picks the racer: bird, runner, car, boat or mole |
-| KNOB1 | The leaf's length, and its note: longer is lower | Speed of the whale | Its speed, and how intense its drone is | The picked racer's instrument, one of nine |
-| KNOB2 | The launcher's angle | Speed of the jellyfish | Its drone: hum, reed, organ, glass, growl, choir | Its loudness; at zero it stands still |
-| KNOB3 | The launcher's speed | Speed of the turtle | How long all flights take | Its pattern: up, down, up and down, skip, random |
-| KNOB4 | How often it launches: off, 1 bar, 1/2, 1/4, 1/16 | Speed of the shrimp | How long drones ring on after landing | Its speed, off to 1/32. All start off |
-| ALGORITHM | Key (with GLO held: tempo) | Tempo (with GLO held: key) | Key (with GLO held: tempo) | Tempo (with GLO held: key) |
-| PRESETS | Scale | Scale | Scale | Scale |
-| SEL | Sound: whale, jellyfish, turtle or shrimp |  | The picked bird's repeat | The next racer |
-| ARP / SEQ | Shuffle the leaves / swap back | Shuffle the arrows / swap back | Shuffle angles and speeds / swap back | The picked racer's octaves, 1 to 3 / the tour of four chords on or off |
-| PLAY / HOME | Start or stop / back to the start | the same | the same | the same |
-| OCT- / OCT+ | Octave | the same | the same | the same |
-| SAVE | Keeps all the worlds | the same | the same | the same |
+| Control | Leaves | Arrows | Birds | ArpegiRacer | FlowerGrow |
+| --- | --- | --- | --- | --- | --- |
+| Keys | White keys F G A B C D pick a leaf, bottom left to top right, and play it | The 25 keys from the left pick a cell, bottom left to top right, play it, and turn its arrow 45 degrees | White keys F G A B C D shoot birds 1 to 6; an octave higher they switch that bird's repeat | One key: the scale's chord on it. Several held together: just those notes. Either ends the tour | Each plays a soft tone that turns into a bee, eight at most. Every key is put in the scale |
+| SELECT | Turns the leaf, 5 degrees a click | Turns the arrow, 45 degrees a click, both ways | The picked bird's angle, and its note: steeper is higher | Picks the racer: bird, runner, car, boat or mole | Picks one of the four flowers |
+| KNOB1 | The leaf's length, and its note: longer is lower | Speed of the whale | Its speed, and how intense its drone is | The picked racer's instrument, one of nine | The picked flower's height, and its note: taller is higher |
+| KNOB2 | The launcher's angle | Speed of the jellyfish | Its drone: hum, reed, organ, glass, growl, choir | Its loudness; at zero it stands still | How far it is open: further is louder, and draws more bees. Closed, bees only knock on it, and one inside sleeps |
+| KNOB3 | The launcher's speed | Speed of the turtle | How long all flights take | Its pattern: up, down, up and down, skip, random | Its petals, 3 to 8: the tones a bee gets out of it |
+| KNOB4 | How often it launches: off, 1 bar, 1/2, 1/4, 1/16 | Speed of the shrimp | How long drones ring on after landing | Its speed, off to 1/32. All start off | Its kind, and its sound: poppy, daisy, bellflower, sunflower, tulip, water lily |
+| ALGORITHM | Key (with GLO held: tempo) | Tempo (with GLO held: key) | Key (with GLO held: tempo) | Tempo (with GLO held: key) | Key (with GLO held: tempo) |
+| PRESETS | Scale | Scale | Scale | Scale | Scale |
+| SEL | Sound: whale, jellyfish, turtle or shrimp |  | The picked bird's repeat | The next racer | Opens or closes the picked flower |
+| ARP / SEQ | Shuffle the leaves / swap back | Shuffle the arrows / swap back | Shuffle angles and speeds / swap back | The picked racer's octaves, 1 to 3 / the tour of four chords on or off | Shuffle the flowers / swap back |
+| PLAY / HOME | Start or stop / back to the start | the same | the same | the same | the same; HOME also clears the bees |
+| OCT- / OCT+ | Octave | the same | the same | the same | the same |
+| SAVE | Keeps all the worlds | the same | the same | the same | the same |
 
 The keys and knobs are ignored for about the first second after switching on.
 
@@ -76,8 +78,8 @@ python3 web/make_site.py ../fm1-base          # build/site: copy its website/ ov
 | File | What is in it |
 | --- | --- |
 | `app.c` | Controls, saving, and the arrows' screen |
-| `leaf_view.h`, `birds_view.h`, `racer_view.h` | The other worlds' screens |
-| `dsp/engine.c`, `dsp/birds.c` | Timing, physics and sound |
+| `leaf_view.h`, `birds_view.h`, `racer_view.h`, `garden_view.h` | The other worlds' screens |
+| `dsp/engine.c`, `dsp/birds.c`, `dsp/garden.c` | Timing, physics and sound |
 | `tests/` | Scripts for the simulator |
 | `web/` | The browser version and the installer page |
 

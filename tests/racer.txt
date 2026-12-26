@@ -232,7 +232,8 @@ expect racesound1 1
 expect raceloud1 8
 expect key 2
 expect tour 1
-# round to the arrows, which are as they were
+# by the garden, round to the arrows, which are as they were
+tap ENV
 tap ENV
 wait 100
 expect world 0

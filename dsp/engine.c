@@ -1,6 +1,7 @@
 /* SPDX-License-Identifier: MPL-2.0 */
 #include "engine.h"
 #include "birds.h"
+#include "garden.h"
 #include "plat.h"
 #include "fastmath.h"
 
@@ -69,6 +70,7 @@ void eng_defaults(song_t *s)
     for (i = 0; i < RACE_KEYS; i++)
         s->race_key[i] = 7;                            /* C4 */
     birds_defaults(s);
+    garden_defaults(s);
 }
 
 uint32_t eng_step(uint32_t cell, uint32_t dir)
@@ -94,6 +96,16 @@ int32_t eng_degree(const song_t *s, int32_t base, uint32_t d)
     const uint8_t *sc = SCALE[s->scale % NSCALES];
     uint32_t n = sc[7];
     return base + key_shift(s) + 12 * (int32_t)(d / n) + sc[d % n] + 12 * s->octave;
+}
+
+int32_t eng_snap(const song_t *s, int32_t note)
+{
+    const uint8_t *sc = SCALE[s->scale % NSCALES];
+    int32_t pc = (note - s->key + 120) % 12;
+    uint32_t d;
+    for (d = sc[7] - 1u; d > 0u && sc[d] > pc; d--)
+        ;
+    return note - pc + sc[d];
 }
 
 /* each leaf two degrees above the one before; each step shorter, one degree up */
@@ -271,7 +283,7 @@ typedef struct {
     float echo, verb;
 } inst_t;
 
-static const struct { float ratio, index, level, atk, dec, idec, echo, verb; } INST[NINST] = {
+static const struct { float ratio, index, level, atk, dec, idec, echo, verb; } INST[NINST + 1] = {
     {2.002f, 0.9f, 0.19f, 0.160f, 2.20f, 1.20f, 0.10f, 0.50f},    /* whale: a slow, warm swell */
     {3.0f, 1.3f, 0.29f, 0.004f, 1.50f, 0.28f, 0.25f, 0.40f},      /* jellyfish: a soft electric piano */
     {4.0f, 0.9f, 0.34f, 0.002f, 0.50f, 0.05f, 0.35f, 0.30f},      /* turtle: a marimba */
@@ -281,8 +293,9 @@ static const struct { float ratio, index, level, atk, dec, idec, echo, verb; } I
     {3.5f, 0.8f, 0.17f, 0.006f, 1.90f, 0.60f, 0.30f, 0.55f},      /* boat: a ship's bell */
     {1.0f, 0.35f, 0.24f, 0.018f, 0.30f, 0.20f, 0.30f, 0.45f},     /* bird: a flute */
     {1.0f, 1.5f, 0.36f, 0.003f, 0.75f, 0.16f, 0.04f, 0.10f},      /* mole: a deep bass */
+    {2.0f, 0.22f, 0.24f, 0.040f, 0.85f, 0.50f, 0.20f, 0.60f},     /* the garden's keys: a breath of a tone */
 };
-static inst_t inst[NINST];
+static inst_t inst[NINST + 1];
 static voice_t voice[NSPRITES * NV];                   /* the arrows: NV for each sprite; the leaves: all for one;
                                                         * the race: RACE_NV for each racer */
 #define RACE_NV (NSPRITES * NV / NRACERS)
@@ -308,6 +321,15 @@ void eng_ping(uint32_t s, int32_t note, float vel, float pan)
 {
     sound(&voice[s * NV + turn[s]], s, note, vel, pan);
     turn[s] = (uint8_t)((turn[s] + 1u) % NV);
+}
+
+void eng_soft(uint32_t in, int32_t note, float vel, float pan)
+{
+    uint32_t k, best = 0;
+    for (k = 1; k < NSPRITES * NV; k++)
+        if (voice[k].env + voice[k].peak < voice[best].env + voice[best].peak)
+            best = k;
+    sound(&voice[best], in, note, vel, pan);
 }
 
 static void trigger(uint32_t s, uint32_t cell, float vel)
@@ -381,6 +403,7 @@ static void go_home(void)
     for (s = 0; s < NFISH; s++)
         play.fish[s].on = 0;
     birds_home();
+    garden_home();
     for (s = 0; s < NSPRITES; s++) {
         play.cur[s] = START[s];
         play.next[s] = (uint8_t)eng_step(START[s], song.arrow[START[s]]);
@@ -416,6 +439,11 @@ static void on_step(void)
     }
     if (song.world == WORLD_BIRDS) {                   /* (they keep their own time) */
         fresh = 0;
+        return;
+    }
+    if (song.world == WORLD_GARDEN) {
+        fresh = 0;
+        garden_step(step);
         return;
     }
     for (s = 0; s < NSPRITES; s++) {
@@ -454,7 +482,7 @@ static void fly(void)
 void eng_init(void)
 {
     uint32_t i;
-    for (i = 0; i < NINST; i++) {
+    for (i = 0; i <= NINST; i++) {
         inst[i].ratio = INST[i].ratio;
         inst[i].index = INST[i].index / FM_TWO_PI;     /* radians to turns */
         inst[i].level = INST[i].level;
@@ -568,6 +596,8 @@ void eng_render(int32_t *lr, uint32_t n, uint32_t gain_q12)
             leaf_sound((seen_preview & 0xFFu) % NLEAVES, 0.8f, 150.0f);
         else if (song.world == WORLD_ARROWS)
             trigger(2, (seen_preview & 0xFFu) % NCELLS, 0.9f);
+        else if (song.world == WORLD_GARDEN)
+            garden_ping((seen_preview & 0xFFu) % NFLOWERS);
     }
     if (song.world != seen_world) {                    /* into the other world: from its start */
         seen_world = song.world;
@@ -575,6 +605,9 @@ void eng_render(int32_t *lr, uint32_t n, uint32_t gain_q12)
     }
     if (song.world == WORLD_RACE)
         len /= (float)(RACE_PPQ / 4u);
+    garden_keys((float)step + fm_clampf(step_pos / len, 0.0f, 1.0f), song.world == WORLD_GARDEN);
+    if (song.world == WORLD_GARDEN)
+        garden_grow(n);
     if (song.world == WORLD_LEAVES)
         for (s = 0; s < NLEAVES; s++)
             eng_leaf(&song, s, &leaf[s]);
@@ -616,6 +649,10 @@ void eng_render(int32_t *lr, uint32_t n, uint32_t gain_q12)
     }
     if (song.world == WORLD_RACE) {
         play.race_pos = (float)step + fm_clampf(step_pos / len, 0.0f, 1.0f);
+        return;
+    }
+    if (song.world == WORLD_GARDEN) {
+        garden.now = (float)step + fm_clampf(step_pos / len, 0.0f, 1.0f);
         return;
     }
     for (s = 0; s < NSPRITES; s++) {

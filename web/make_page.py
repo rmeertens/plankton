@@ -37,11 +37,12 @@ body > header { margin-bottom: 1.2rem; }
 """
 
 TOP = """<section class="play">
-  <div class="sea"><canvas id="sea" width="480" height="480" aria-label="The FM-1's screen, large. Click a cell, a leaf or a bird to pick it."></canvas>
+  <div class="sea"><canvas id="sea" width="480" height="480" aria-label="The FM-1's screen, large. Click a cell, a leaf, a bird or a flower's bed to pick it."></canvas>
     <button type="button" id="dive">Start the sound</button></div>
   <div class="how">
-    <h2>Four worlds to play</h2>
+    <h2>Five worlds to play</h2>
     <div class="turns"><button type="button" id="env">Switch world (ENV)</button></div>
+    <p><b>FlowerGrow:</b> every key plays a soft tone that flies off as a bee, and the flowers it lands on answer with tones of their own. Click the sky to let bees out, further right for a higher tone, and click a flower's bed to pick it. SEL opens and closes the picked flower; on the panel below, KNOB1 to KNOB4 change its height and note, how far it opens, its petals and its kind.</p>
     <p><b>Birds:</b> shoot birds at a castle. Each one drones while it flies: a steeper angle is a higher note, more speed a more intense drone. Click one of the six birds at the bottom to shoot it, and put several on repeat to layer them.</p>
     <p><b>Leaves:</b> a launcher shoots fish at a tree, and every bounce off a leaf plays its note and turns it a bit redder, until it slowly goes green again. Click a leaf, then turn it. On the panel below, KNOB1 changes its length and KNOB2 to KNOB4 the launcher.</p>
     <p><b>ArpegiRacer:</b> a bird, a runner, a car, a boat and a mole play the same chord as five arpeggios, each at its own speed. Every star, step, post, wave crest and gem is a note. They all start standing still: turn KNOB4 to set the mole off, then SELECT to pick another racer. KNOB1 to KNOB3 change its instrument, loudness and pattern. Click further right for a higher chord, or hold several keys on the panel for a chord of your own.</p>
@@ -60,21 +61,21 @@ TOP = """<section class="play">
 BOTTOM = """<section class="how" style="margin-top:24px">
   <h2>On the FM-1</h2>
   <div style="overflow-x:auto"><table class="does">
-    <tr><th></th><th>Leaves</th><th>Arrows</th><th>Birds</th><th>ArpegiRacer</th></tr>
-    <tr><th>ENV</th><td>To the birds</td><td>To the leaves</td><td>To ArpegiRacer</td><td>To the arrows</td></tr>
-    <tr><th>Keys</th><td>The white keys F G A B C D pick a leaf, bottom left to top right, and play it</td><td>The 25 keys from the left pick a cell, bottom left to top right, play it, and turn its arrow 45 degrees</td><td>The white keys F G A B C D shoot birds 1 to 6. The same keys an octave higher switch that bird's repeat on or off</td><td>One key: the scale's chord on it. Several held together: just those notes. Either ends the tour</td></tr>
-    <tr><th>SELECT</th><td>Turns the leaf, 5 degrees a click</td><td>Turns the arrow, 45 degrees a click, both ways</td><td>The picked bird's angle, and its note: steeper is higher</td><td>Picks the racer: bird, runner, car, boat or mole</td></tr>
-    <tr><th>KNOB1</th><td>The leaf's length, and its note: longer is lower</td><td rowspan="4">Speed of the whale, jellyfish, turtle and shrimp: off, 1 bar, 1/2, 1/4, 1/16</td><td>Its speed, and how intense its drone is</td><td>The picked racer's instrument, one of nine</td></tr>
-    <tr><th>KNOB2</th><td>The launcher's angle</td><td>Its drone: hum, reed, organ, glass, growl or choir</td><td>Its loudness; at zero it stands still</td></tr>
-    <tr><th>KNOB3</th><td>The launcher's speed</td><td>How long all flights take</td><td>Its pattern: up, down, up and down, skip, random</td></tr>
-    <tr><th>KNOB4</th><td>How often it launches: off, 1 bar, 1/2, 1/4, 1/16</td><td>How long all drones ring on after landing</td><td>Its speed, off to 1/32. All start off</td></tr>
-    <tr><th>ALGORITHM</th><td>Key. With GLO held: tempo</td><td>Tempo. With GLO held: key</td><td>Key. With GLO held: tempo</td><td>Tempo. With GLO held: key</td></tr>
-    <tr><th>PRESETS</th><td colspan="4">Scale</td></tr>
-    <tr><th>SEL</th><td>Sound: whale, jellyfish, turtle or shrimp</td><td></td><td>The picked bird's repeat</td><td>The next racer</td></tr>
-    <tr><th>ARP, SEQ</th><td>Shuffle the leaves, and swap back</td><td>Shuffle the arrows, and swap back</td><td>Shuffle the angles and speeds, and swap back</td><td>The picked racer's octaves, 1 to 3, and the tour of four chords on or off</td></tr>
-    <tr><th>PLAY, HOME</th><td colspan="4">Start or stop, and back to the start</td></tr>
-    <tr><th>OCT- and OCT+</th><td colspan="4">Octave down or up</td></tr>
-    <tr><th>SAVE</th><td colspan="4">Keeps all the worlds for the next power-on (here, in this browser)</td></tr>
+    <tr><th></th><th>Leaves</th><th>Arrows</th><th>Birds</th><th>ArpegiRacer</th><th>FlowerGrow</th></tr>
+    <tr><th>ENV</th><td>To the birds</td><td>To the leaves</td><td>To ArpegiRacer</td><td>To FlowerGrow</td><td>To the arrows</td></tr>
+    <tr><th>Keys</th><td>The white keys F G A B C D pick a leaf, bottom left to top right, and play it</td><td>The 25 keys from the left pick a cell, bottom left to top right, play it, and turn its arrow 45 degrees</td><td>The white keys F G A B C D shoot birds 1 to 6. The same keys an octave higher switch that bird's repeat on or off</td><td>One key: the scale's chord on it. Several held together: just those notes. Either ends the tour</td><td>Each plays a soft tone that turns into a bee, eight at most</td></tr>
+    <tr><th>SELECT</th><td>Turns the leaf, 5 degrees a click</td><td>Turns the arrow, 45 degrees a click, both ways</td><td>The picked bird's angle, and its note: steeper is higher</td><td>Picks the racer: bird, runner, car, boat or mole</td><td>Picks one of the four flowers</td></tr>
+    <tr><th>KNOB1</th><td>The leaf's length, and its note: longer is lower</td><td rowspan="4">Speed of the whale, jellyfish, turtle and shrimp: off, 1 bar, 1/2, 1/4, 1/16</td><td>Its speed, and how intense its drone is</td><td>The picked racer's instrument, one of nine</td><td>The picked flower's height, and its note: taller is higher</td></tr>
+    <tr><th>KNOB2</th><td>The launcher's angle</td><td>Its drone: hum, reed, organ, glass, growl or choir</td><td>Its loudness; at zero it stands still</td><td>How far it is open. Closed, bees only knock on it, and one inside sleeps</td></tr>
+    <tr><th>KNOB3</th><td>The launcher's speed</td><td>How long all flights take</td><td>Its pattern: up, down, up and down, skip, random</td><td>Its petals, 3 to 8: the tones a bee gets out of it</td></tr>
+    <tr><th>KNOB4</th><td>How often it launches: off, 1 bar, 1/2, 1/4, 1/16</td><td>How long all drones ring on after landing</td><td>Its speed, off to 1/32. All start off</td><td>Its kind, and its sound: poppy, daisy, bellflower, sunflower, tulip, water lily</td></tr>
+    <tr><th>ALGORITHM</th><td>Key. With GLO held: tempo</td><td>Tempo. With GLO held: key</td><td>Key. With GLO held: tempo</td><td>Tempo. With GLO held: key</td><td>Key. With GLO held: tempo</td></tr>
+    <tr><th>PRESETS</th><td colspan="5">Scale</td></tr>
+    <tr><th>SEL</th><td>Sound: whale, jellyfish, turtle or shrimp</td><td></td><td>The picked bird's repeat</td><td>The next racer</td><td>Opens or closes the picked flower</td></tr>
+    <tr><th>ARP, SEQ</th><td>Shuffle the leaves, and swap back</td><td>Shuffle the arrows, and swap back</td><td>Shuffle the angles and speeds, and swap back</td><td>The picked racer's octaves, 1 to 3, and the tour of four chords on or off</td><td>Shuffle the flowers, and swap back</td></tr>
+    <tr><th>PLAY, HOME</th><td colspan="5">Start or stop, and back to the start</td></tr>
+    <tr><th>OCT- and OCT+</th><td colspan="5">Octave down or up</td></tr>
+    <tr><th>SAVE</th><td colspan="5">Keeps all the worlds for the next power-on (here, in this browser)</td></tr>
   </table></div>
 </section>
 """
@@ -97,6 +98,17 @@ SCRIPT = """
     const leaf = (py < 102 ? 4 : py < 154 ? 2 : 0) + (px > 154 ? 1 : 0);
     const purple = red > green, race = red > 66, white = [0, 2, 4, 6, 7, 9];     // the birds' sky is a deep purple, the race's a lighter one
     const bird = Math.max(0, Math.min(5, Math.floor(px / 40)));
+    if (red > 90 && green > 170 && blue > 200) {                         // the garden's morning sky: a tone, or a flower's bed to pick
+      if (py > 196) {
+        const want = Math.max(0, Math.min(3, Math.floor((px - 8) / 56))), bed = (f) => { const c = g.getImageData((36 + 56 * f) * 2, 220 * 2, 1, 1).data; return c[0] > 200 && c[2] > 200; };
+        const at = [0, 1, 2, 3].findIndex(bed);
+        if (at >= 0 && want !== at) turn(knobs.SELECT, want - at);
+        return;
+      }
+      holdDown("sea", "key", Math.max(0, Math.min(26, Math.round((px - 10) / 8.46))));
+      letGo("sea");
+      return;
+    }
     holdDown("sea", "key", green > blue ? white[leaf] : !purple ? (4 - y) * 5 + x
       : race ? [0, 2, 4, 6, 7, 9, 11, 12, 14, 16][Math.max(0, Math.min(9, Math.floor(px / 24)))] : white[bird]);
     letGo("sea");
@@ -119,7 +131,7 @@ shutil.rmtree(OUT, ignore_errors=True)
 OUT.mkdir(parents=True)
 s = (EMU / "index.html").read_text()
 s = once(s, "<title>PLANKTON in the browser</title>", """<title>Plankton for the FM-1</title>
-<meta name="claude:search" content="A playable test of Plankton, a firmware for the M-VAVE FM-1 synth, inspired by Luminaria in Electroplankton. Four worlds: glowing plankton swim over a 5 by 5 grid of arrows and play a note in each cell, and fish launched at a tree bounce off its leaves, each bounce a tone; birds shot at a castle drone as they fly; in ArpegiRacer a bird, a runner, a car, a boat and a mole play arpeggios at five speeds. Turn arrows and leaves, change key, scale and tempo. A music toy, sequencer and synth emulator.">""")
+<meta name="claude:search" content="A playable test of Plankton, a firmware for the M-VAVE FM-1 synth, inspired by Luminaria in Electroplankton. Five worlds: glowing plankton swim over a 5 by 5 grid of arrows and play a note in each cell, and fish launched at a tree bounce off its leaves, each bounce a tone; birds shot at a castle drone as they fly; in ArpegiRacer a bird, a runner, a car, a boat and a mole play arpeggios at five speeds; in FlowerGrow, soft tones become bees that play four flowers. Turn arrows and leaves, change key, scale and tempo. A music toy, sequencer and synth emulator.">""")
 s = once(s, "../fonts/", "fonts/")
 s = once(s, "</head>", STYLE + "</head>")
 s = once(s, "<h1>PLANKTON</h1>", "<h1>Plankton for the FM-1</h1>")

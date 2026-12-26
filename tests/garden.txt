@@ -1,0 +1,206 @@
+# FlowerGrow: tools/build.py APP_DIR --host, then: build/host/plankton_host tests/garden.txt build/host
+wait 600
+tap ENV
+tap ENV
+tap ENV
+tap ENV
+wait 100
+expect world 4
+expect flower 0
+# without a key it is quiet: no bees, no tones. The flowers come up
+wait 3000
+expect bees 0
+expect petaltones 0
+shot garden.png
+# a key: one soft tone at once, and a bee, which lands on a flower and gets tones out of it
+wav garden.wav
+tapkey 7
+wait 100
+expect bees 1
+shot garden_tone.png
+wait 3500
+expect bees 1
+expect petaltones >0
+shot garden_bee.png
+# every key is in the scale: C major pentatonic from F3, so F and F# are E, and C4 is C4
+expect beenote0 52
+expect beenote1 52
+expect beenote7 60
+expect beenote11 64
+# a flower's tones: its own chord, and the bee's note between, in the octave above the flower's (3 tall: E3)
+expect flowernote0 52
+expect tone0-7-0 52
+expect tone0-7-1 60
+expect tone0-7-2 57
+expect tone0-9-1 62
+# at most eight in the garden, then the oldest leaves
+tapkey 4
+tapkey 9
+tapkey 11
+tapkey 12
+tapkey 14
+tapkey 16
+tapkey 19
+tapkey 21
+tapkey 23
+wait 50
+expect bees 8
+wait 6000
+expect bees 8
+expect sitting >1
+expect crowd 1
+expect knocks2 >0
+expect petaltones2 0
+shot garden_full.png
+# SEL closes the picked flower: no more tones from it. A bee still inside sleeps, then goes on
+tap SEL
+wait 700
+expect open0 0
+shot garden_closed.png
+tap SEL
+wait 100
+expect open0 8
+wait 4000
+# SELECT picks a flower, round again
+turn SELECT 1
+wait 50
+expect flower 1
+turn SELECT -2
+wait 50
+expect flower 3
+turn SELECT 3
+wait 50
+expect flower 2
+# the bud opens: now it gives tones too
+tap SEL
+wait 9000
+expect open2 8
+expect petaltones2 >0
+# K1 height, which is its note; K2 how far open; K3 petals; K4 kind (round)
+expect tall2 5
+expect flowernote2 57
+turn K1 1
+wait 50
+expect flowernote2 60
+turn K1 20
+wait 50
+expect tall2 10
+turn K1 -20
+wait 50
+expect tall2 1
+expect flowernote2 48
+wait 1500
+shot garden_low.png
+turn K1 6
+turn K2 -5
+wait 50
+expect open2 3
+turn K2 -9
+wait 50
+expect open2 0
+turn K2 6
+wait 50
+expect open2 6
+turn K3 -9
+wait 50
+expect petals2 3
+turn K3 9
+wait 50
+expect petals2 8
+expect kind2 2
+turn K4 1
+wait 50
+expect kind2 3
+turn K4 3
+wait 50
+expect kind2 0
+turn K4 -1
+wait 50
+expect kind2 5
+expect tall1 8
+expect petals1 8
+expect kind1 1
+wait 1500
+shot garden_lily.png
+# key, tempo with GLO, scale, octave
+turn ALGO 2
+wait 50
+expect key 2
+expect flowernote2 64
+press GLO
+turn ALGO 5
+release GLO
+wait 50
+expect bpm 105
+turn PRESET 1
+wait 50
+expect flowernote2 65
+tap OCT+
+wait 50
+expect flowernote2 77
+tap OCT-
+turn PRESET -1
+turn ALGO -2
+wavstop
+# stopped, all of it hangs still and no more sounds; a key starts it again
+tap PLAY
+wait 200
+expect running 0
+expect bees 8
+tapkey 7
+wait 100
+expect running 1
+# HOME: no bees, and the flowers come up again
+tap HOME
+wait 200
+expect bees 0
+shot garden_home.png
+wait 1500
+# all of them closed: a bee knocks on the buds, and gets no tones
+turn K2 -9
+turn SELECT 1
+turn K2 -9
+turn SELECT 1
+turn K2 -9
+turn SELECT 1
+turn K2 -9
+wait 50
+expect open0 0
+expect open1 0
+expect open2 0
+expect open3 0
+tapkey 14
+wait 6000
+expect sitting <2
+expect bees 1
+shot garden_buds.png
+tap SEL
+wait 50
+expect flower 1
+expect open1 8
+# a bee stays for 16 visits, then flies off
+wait 60000
+expect bees 0
+# kept, shuffled and swapped back
+tap SAVE
+wait 50
+expect dirty 0
+tap ARP
+wait 1500
+shot garden_shuffle.png
+tap SEQ
+wait 50
+expect kind2 5
+expect tall2 7
+reboot
+wait 600
+expect world 4
+expect kind2 5
+expect open1 8
+expect open0 0
+# round to the arrows, which are as they were
+tap ENV
+wait 1000
+expect world 0
+expect arrow3 2
+expect hits0 >0

@@ -2,7 +2,7 @@
 /* The plankton engine, and its worlds. The arrows: four sprites walk a 5 x 5 grid of arrows on a sixteenth-note clock, and each cell they reach
  * plays its note on that sprite's instrument. The leaves: a launcher shoots fish at a tree, and each leaf a fish bounces
  * off plays its note, on the chosen instrument. The race (ArpegiRacer): a bird, a runner, a car, a boat and a mole each play the same chord
- * as an arpeggio, at a speed and on an instrument of their own. The UI writes `eng`, the audio interrupt reads it and writes `play`. */
+ * as an arpeggio, at a speed and on an instrument of their own. (The birds and the garden have files of their own.) The UI writes `eng`, the audio interrupt reads it and writes `play`. */
 #pragma once
 #include <stddef.h>
 #include <stdint.h>
@@ -28,6 +28,7 @@
 #define NDRONES 6
 #define NRACERS 5                        /* RACE_BIRD .. RACE_MOLE */
 #define NINST 9                          /* the instruments: the sprites', then one made for each racer */
+#define INST_SOFT NINST                  /* and one more: the garden's keys */
 #define LOUD_MAX 10
 #define NRSPEEDS 9
 #define NPATS 5
@@ -36,7 +37,14 @@
 #define RACE_PPQ 24u                     /* the race's clock: ticks a quarter note */
 #define RACE_BAR (4u * RACE_PPQ)
 
-enum { WORLD_ARROWS, WORLD_LEAVES, WORLD_BIRDS, WORLD_RACE, NWORLDS };         /* (saved: a new one goes last) */
+#define NFLOWERS 4                       /* (dsp/garden.h) */
+#define NKINDS 6
+#define TALL_MAX 10
+#define OPEN_MAX 8
+#define PETALS_MIN 3
+#define PETALS_MAX 8
+
+enum { WORLD_ARROWS, WORLD_LEAVES, WORLD_BIRDS, WORLD_RACE, WORLD_GARDEN, NWORLDS };         /* (saved: a new one goes last) */
 enum { RACE_BIRD, RACE_RUNNER, RACE_CAR, RACE_BOAT, RACE_MOLE };             /* from the top of the screen down */
 enum { PAT_UP, PAT_DOWN, PAT_UPDOWN, PAT_SKIP, PAT_RANDOM };
 enum { SPD_OFF, SPD_BAR, SPD_HALF, SPD_QUARTER, SPD_16TH, NSPEEDS };
@@ -48,6 +56,13 @@ typedef struct {
     uint8_t sound;                       /* its instrument, 0 .. NINST - 1 */
     uint8_t loud;                        /* 0 .. LOUD_MAX */
 } racer_t;
+
+typedef struct {
+    uint8_t tall;                        /* 1 .. TALL_MAX: a step of the scale each */
+    uint8_t open;                        /* 0 closed .. OPEN_MAX */
+    uint8_t petals;                      /* PETALS_MIN .. PETALS_MAX: the tones a bee gets out of it */
+    uint8_t kind;                        /* KIND_*: its looks and its instrument */
+} flower_t;
 
 typedef struct {
     uint8_t arrow[NCELLS];               /* 0 = up, then clockwise in steps of 45 degrees */
@@ -73,6 +88,7 @@ typedef struct {
     uint8_t bird_loop;                   /* a bit for each bird on repeat */
     uint8_t bird_time, bird_ring;
     racer_t racer[NRACERS];              /* (a save from before this has the first three racers in race_was) */
+    flower_t flower[NFLOWERS];
 } song_t;
 #define SONG_V1 offsetof(song_t, key)
 #define SONG_V2 offsetof(song_t, race_was)
@@ -90,7 +106,7 @@ typedef struct { float x, y, ux, uy, len; } leaf_t;    /* the stem's end, the wa
 typedef struct {
     volatile uint32_t running;
     volatile uint32_t home;              /* a count: each change sends the sprites to their start */
-    volatile uint32_t preview;           /* a count << 8 | cell: each change plays that cell */
+    volatile uint32_t preview;           /* a count << 8 | cell: each change plays that cell (leaf, flower; the race: note) */
     volatile uint32_t racer;             /* the racer that plays the race's preview */
 } eng_ctl_t;
 
@@ -123,6 +139,8 @@ uint32_t eng_step(uint32_t cell, uint32_t dir);        /* the neighbour of a cel
 int32_t eng_note(const song_t *s, uint32_t cell);      /* the MIDI note of a cell */
 int32_t eng_degree(const song_t *s, int32_t base, uint32_t d);      /* the note d degrees of the scale above base (a C) */
 void eng_ping(uint32_t s, int32_t note, float vel, float pan);      /* a note on a sprite's instrument; from the audio interrupt */
+void eng_soft(uint32_t in, int32_t note, float vel, float pan);     /* a note on an instrument, on the quietest voice of all */
+int32_t eng_snap(const song_t *s, int32_t note);       /* the note, or the first below it that the scale has */
 uint32_t eng_loop_len(const song_t *s, uint32_t cell); /* how many cells the loop entered from a cell has */
 
 /* the race. A racer's notes are worked out from their number alone, so the screen can show the way ahead */
