@@ -101,7 +101,7 @@ tap SEQ
 wait 50
 expect leafang3 13
 # the arrows as they were, and GLO + ALGORITHM is their key
-# on through the birds and the race to the arrows
+# on through the birds, the race, the garden and the road to the arrows
 tap ENV
 wait 100
 expect world 2
@@ -111,6 +111,9 @@ expect world 3
 tap ENV
 wait 100
 expect world 4
+tap ENV
+wait 100
+expect world 5
 tap ENV
 wait 50
 expect world 0

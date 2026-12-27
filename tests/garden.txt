@@ -201,7 +201,8 @@ expect world 4
 expect kind2 5
 expect open1 8
 expect open0 0
-# round to the arrows, which are as they were
+# by the road, round to the arrows, which are as they were
+tap ENV
 tap ENV
 wait 1000
 expect world 0

@@ -31,23 +31,8 @@ the computer with the browser, not into the server.
 
 ## Controls
 
-**ENV** goes to the next world: arrows, leaves, birds, ArpegiRacer.
-
-| Control | Leaves | Arrows | Birds | ArpegiRacer |
-| --- | --- | --- | --- | --- |
-| Keys | White keys F G A B C D pick a leaf, bottom left to top right, and play it | The 25 keys from the left pick a cell, bottom left to top right, play it, and turn its arrow 45 degrees | White keys F G A B C D shoot birds 1 to 6; an octave higher they switch that bird's repeat | One key: the scale's chord on it. Several held together: just those notes. Either ends the tour |
-| SELECT | Turns the leaf, 5 degrees a click | Turns the arrow, 45 degrees a click, both ways | The picked bird's angle, and its note: steeper is higher | Picks the racer: bird, runner, car, boat or mole |
-| KNOB1 | The leaf's length, and its note: longer is lower | Speed of the whale | Its speed, and how intense its drone is | The picked racer's instrument, one of nine |
-| KNOB2 | The launcher's angle | Speed of the jellyfish | Its drone: hum, reed, organ, glass, growl, choir | Its loudness; at zero it stands still |
-| KNOB3 | The launcher's speed | Speed of the turtle | How long all flights take | Its pattern: up, down, up and down, skip, random |
-| KNOB4 | How often it launches: off, 1 bar, 1/2, 1/4, 1/16 | Speed of the shrimp | How long drones ring on after landing | Its speed, off to 1/32. All start off |
-| ALGORITHM | Key (with GLO held: tempo) | Tempo (with GLO held: key) | Key (with GLO held: tempo) | Tempo (with GLO held: key) |
-| PRESETS | Scale | Scale | Scale | Scale |
-| SEL | Sound: whale, jellyfish, turtle or shrimp |  | The picked bird's repeat | The next racer |
-| ARP / SEQ | Shuffle the leaves / swap back | Shuffle the arrows / swap back | Shuffle angles and speeds / swap back | The picked racer's octaves, 1 to 3 / the tour of four chords on or off |
-| PLAY / HOME | Start or stop / back to the start | the same | the same | the same |
-| OCT- / OCT+ | Octave | the same | the same | the same |
-| SAVE | Keeps all the worlds | the same | the same | the same |
+**ENV** goes to the next world: arrows, leaves, birds, ArpegiRacer, FlowerGrow, Frogbeat. What every key and knob does in
+each of them is under the playable version (`play/`), and at https://github.com/rmeertens/plankton#controls.
 
 Built on fm1-base and felucca-bsp (MPL-2.0); the installer is fm1-base's, with a connection check added.
 

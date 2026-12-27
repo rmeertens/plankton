@@ -2,7 +2,7 @@
 /* The plankton engine, and its worlds. The arrows: four sprites walk a 5 x 5 grid of arrows on a sixteenth-note clock, and each cell they reach
  * plays its note on that sprite's instrument. The leaves: a launcher shoots fish at a tree, and each leaf a fish bounces
  * off plays its note, on the chosen instrument. The race (ArpegiRacer): a bird, a runner, a car, a boat and a mole each play the same chord
- * as an arpeggio, at a speed and on an instrument of their own. (The birds and the garden have files of their own.) The UI writes `eng`, the audio interrupt reads it and writes `play`. */
+ * as an arpeggio, at a speed and on an instrument of their own. (The birds, the garden and the road have files of their own.) The UI writes `eng`, the audio interrupt reads it and writes `play`. */
 #pragma once
 #include <stddef.h>
 #include <stdint.h>
@@ -44,7 +44,7 @@
 #define PETALS_MIN 3
 #define PETALS_MAX 8
 
-enum { WORLD_ARROWS, WORLD_LEAVES, WORLD_BIRDS, WORLD_RACE, WORLD_GARDEN, NWORLDS };         /* (saved: a new one goes last) */
+enum { WORLD_ARROWS, WORLD_LEAVES, WORLD_BIRDS, WORLD_RACE, WORLD_GARDEN, WORLD_ROAD, NWORLDS };         /* (saved: a new one goes last) */
 enum { RACE_BIRD, RACE_RUNNER, RACE_CAR, RACE_BOAT, RACE_MOLE };             /* from the top of the screen down */
 enum { PAT_UP, PAT_DOWN, PAT_UPDOWN, PAT_SKIP, PAT_RANDOM };
 enum { SPD_OFF, SPD_BAR, SPD_HALF, SPD_QUARTER, SPD_16TH, NSPEEDS };
@@ -90,6 +90,12 @@ typedef struct {
     racer_t racer[NRACERS];              /* (a save from before this has the first three racers in race_was) */
     flower_t flower[NFLOWERS];
     uint8_t bird_vol[NBIRDS];            /* each drone's volume, 0 .. LOUD_MAX */
+    uint8_t frog_hit[64];                /* the road's loop, a sixteenth each: a bit for each drum (dsp/frog.h) */
+    int8_t frog_tune[8];                 /* each drum's, in semitones */
+    uint8_t frog_loud[8];                /* 0 .. LOUD_MAX */
+    uint8_t frog_bars;                   /* the loop's length: 0, 1, 2 = 1, 2, 4 bars */
+    uint8_t frog_click;                  /* CLICK_* */
+    uint8_t frog_kit, frog_swing;
 } song_t;
 #define SONG_V1 offsetof(song_t, key)
 #define SONG_V2 offsetof(song_t, race_was)
