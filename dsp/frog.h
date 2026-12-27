@@ -1,8 +1,8 @@
 /* SPDX-License-Identifier: MPL-2.0 */
 /* The road (Frogbeat): the sixth world, a drum machine. The keys are eight drums, and a drum played is a car: it is put on the
- * nearest sixteenth of a loop of 1, 2 or 4 bars, and comes by again there every time round. A beat is a road of four lanes, a
- * lane for each of its sixteenths from the bottom up. The frog crosses it in one beat, so a car sounds just as it passes the
- * middle of the lane the frog is in. With no cars, a metronome plays.
+ * nearest sixteenth of a loop of 1, 2 or 4 bars, and comes by again there every time round. The road has four lanes, a lane
+ * for each beat of a bar from the bottom up. The frog crosses it in one bar, so a car sounds just as it passes the middle of
+ * the lane the frog is in. With no cars, a metronome plays.
  * The UI writes song and `fctl`, the audio interrupt reads them and writes `frogs`. */
 #pragma once
 #include "engine.h"
