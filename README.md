@@ -86,7 +86,8 @@ python3 web/make_site.py ../fm1-base          # build/site: copy its website/ ov
 | `leaf_view.h`, `birds_view.h`, `racer_view.h`, `garden_view.h`, `road_view.h` | The other worlds' screens |
 | `dsp/engine.c`, `dsp/birds.c`, `dsp/garden.c`, `dsp/frog.c` | Timing, physics and sound |
 | `tests/` | Scripts for the simulator |
-| `web/` | The browser version and the installer page |
+| `web/worlds.py` | What the website says about each world and its controls: change it with the firmware |
+| `web/make_page.py`, `web/make_site.py` | The browser version (the front page) and the installer page |
 
 ## Licence
 

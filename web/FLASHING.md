@@ -26,7 +26,7 @@ the computer with the browser, not into the server.
 ## Going back, or if it won't start
 
 - After two failed starts it goes into SAFE MODE, where USB still works, so you can install again.
-- To go back, use **Back to the stock firmware** on the page, with M-VAVE's `FM-1.fwsc` from their site.
+- To go back, open **Go back to M-VAVE's firmware** on the page, with M-VAVE's `FM-1.fwsc` from their site.
 - If it doesn't start at all: https://github.com/hugelton/felucca-bsp/tree/main/tools (`fm1_rescue.sh`, for macOS).
 
 ## Controls
