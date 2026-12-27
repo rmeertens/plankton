@@ -15,7 +15,7 @@ A firmware for the M-VAVE FM-1 synth, inspired by Electroplankton. The **ENV** b
 
 ![The five worlds: SeaLive, Birds, ArpegiRacer, FlowerGrow and Frogbeat](docs/worlds.png)
 
-> **Not tried on a real FM-1 yet.** It has run in an [FM-1 emulator](https://github.com/joakimeriksson/fm1-emu),
+> **Before you install:** Plankton has been tried on a real FM-1, and in an [FM-1 emulator](https://github.com/joakimeriksson/fm1-emu),
 > where the installer also replaced M-VAVE's V15 firmware with it. The FM-1 keeps its firmware in one place, with no
 > spare copy, so read [Putting Plankton on the FM-1](web/FLASHING.md) first.
 
