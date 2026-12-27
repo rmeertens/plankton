@@ -72,7 +72,7 @@ release GLO
 # SELECT alone picks the drum, round again
 turn SELECT -1
 wait 50
-expect drum 7
+expect drum 15
 turn SELECT 4
 wait 50
 expect drum 3
@@ -155,10 +155,41 @@ turn K4 1
 wait 50
 expect cars 5
 turn K4 -1
-# the upper keys take a drum's cars away, in the same order, SEQ brings them back
-tapkey 16
+# the upper eight white keys are instruments too
+wait 100
+tapkey 14
+wait 50
+expect drum 8
+expect drumhits8 1
+expect cars 3
+tapkey 26
+wait 50
+expect drum 15
+expect drumhits15 1
+expect cars 4
+turn K1 4
+turn K2 -2
+wait 50
+expect tune15 4
+expect tune7 0
+expect drumloud15 5
+expect drumloud7 7
+turn K1 -4
+turn K2 2
+press REC
+wait 50
+tapkey 26
+wait 50
+tapkey 14
+wait 50
+release REC
+wait 50
+expect cars 2
+turn SELECT -7
 wait 50
 expect drum 1
+tap REC
+wait 50
 expect cars 1
 tap SEQ
 wait 50
@@ -519,6 +550,12 @@ wait 900
 shot road_flat.png
 wait 1400
 shot road_next.png
+# a car of the upper eight there too
+tapkey 24
+wait 30
+tap SEL
+wait 30
+expect carsat7 16639
 # kept
 tap SAVE
 wait 50
@@ -529,6 +566,7 @@ expect world 5
 expect carsat2 255
 expect swing 2
 expect kit 2
+expect carsat7 16639
 wait 1000
 # the octave is as it was, and so are the arrows
 tap ENV

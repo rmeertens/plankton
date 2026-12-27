@@ -28,7 +28,7 @@
  *   K1 .. K4         its size, and with it its note; how far it is open; its petals: the tones a bee gets; its kind and sound
  *   ALGORITHM        key (with GLO held: tempo)      PRESET      scale
  * The road (Frogbeat, road_view.h): a drum machine. A frog crosses the road in a bar, and each drum in the loop is a car
- *   white keys       the lower eight play the drums and put a car where they are played; the upper eight take that drum's cars away
+ *   white keys       sixteen drums; each is played, and its car put where it is played
  *   SELECT           pick a drum (with GLO held: a place in the loop)      SEL   the picked drum's car there, on or off
  *   REC              takes the picked drum's cars away; held with a drum's key, that drum's
  *   K1 .. K4         the picked drum's pitch, its loudness; the metronome; 1, 2 or 4 bars (OCT- / OCT+ too)
