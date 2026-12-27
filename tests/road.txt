@@ -617,7 +617,63 @@ wait 30
 tap SEL
 wait 30
 expect carsat7 255
+# (it slips by behind them, as each lane has only its own drums. Trucks and sports cars all along as it sets off: no way)
+expect squashed 0
+press GLO
+turn SELECT 7
+release GLO
+wait 30
+tapkey 0
+wait 30
+tap SEL
+wait 30
+tapkey 2
+wait 30
+tap SEL
+wait 30
+press GLO
+turn SELECT 1
+release GLO
+wait 30
+tapkey 0
+wait 30
+tap SEL
+wait 30
+tapkey 2
+wait 30
+tap SEL
+wait 30
+press GLO
+turn SELECT 1
+release GLO
+wait 30
+tapkey 0
+wait 30
+tap SEL
+wait 30
+tapkey 2
+wait 30
+tap SEL
+wait 30
+press GLO
+turn SELECT 1
+release GLO
+wait 30
+tapkey 0
+wait 30
+tap SEL
+wait 30
+tapkey 2
+wait 30
+tap SEL
+wait 30
 expect squashed 16
+press GLO
+turn SELECT 6
+release GLO
+wait 30
+tapkey 12
+wait 30
 tap HOME
 tap PLAY
 wait 900

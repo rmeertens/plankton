@@ -1,6 +1,6 @@
 /* SPDX-License-Identifier: MPL-2.0 */
-/* The road's picture and its controls (Frogbeat): four lanes, one for each beat of a bar, from the bottom up. A frog crosses
- * in a bar and lands in each lane on its beat; a drum in the loop is a car that passes the middle of its beat's lane as it
+/* The road's picture and its controls (Frogbeat): four lanes, each for a set of the drums. A frog crosses in a bar and lands
+ * in each lane on a beat, from the bottom up; a drum in the loop is a car that passes the middle of its drum's lane as it
  * sounds, so the frog looks ahead, and sits or hops on the sixteenths to keep clear of it. At the top four lily pads, for the
  * last four bars. At the foot the picked drum's settings (KNOB1 .. KNOB4) and the loop, a row a bar. In app.c, by its canvas. */
 #pragma once
@@ -37,12 +37,16 @@ static const uint16_t DRUM_RGB[NDRUMS] = {RGB(255, 96, 64), RGB(110, 170, 255), 
                                           RGB(255, 150, 90), RGB(70, 220, 255), RGB(230, 180, 90), RGB(120, 255, 180), RGB(60, 200, 90),
                                           RGB(230, 120, 255), RGB(255, 110, 60), RGB(240, 190, 130), RGB(220, 60, 60), RGB(160, 200, 255),
                                           RGB(90, 120, 240)};
-/* drums of the same kind have the same car, in another colour, and the same spot in the loop */
+/* drums of the same kind have the same car, in another colour, the same lane and the same spot in the loop */
 static const uint8_t CAR[NDRUMS] = {DR_KICK, DR_SNARE, DR_CLAP, DR_HAT, DR_OPEN, DR_TOM, DR_BELL, DR_SHAKE,
                                     DR_RIM, DR_CLAVE, DR_CONGA, DR_FLOOR, DR_TAMB, DR_RIDE, DR_CRASH, DR_ZAP,
                                     DR_KICK, DR_SNARE, DR_CLAP, DR_HAT, DR_TOM, DR_SHAKE, DR_RIM, DR_CONGA, DR_KICK, DR_HAT, DR_SNARE};
-static const uint8_t CAR_LEN[16] = {46, 32, 32, 18, 34, 44, 30, 16, 20, 14, 34, 30, 36, 38, 46, 32};
-/* truck, sports car, taxi, scooter, convertible, bus, ice cream van, bicycle, kart, skateboard, pickup, tractor, ambulance, camper, fire engine, police */
+static const uint8_t CAR_LEN[16] = {46, 32, 32, 22, 34, 44, 30, 16, 20, 14, 34, 30, 36, 38, 46, 32};
+/* truck, sports car, taxi, motorbike, convertible, bus, ice cream van, bicycle, kart, skateboard, pickup, tractor, ambulance, camper, fire engine, police */
+/* a kind's lane, times 4, and its spot in that lane's row of the loop. Kicks and snares, cymbals, toms and claps, and the rest */
+static const uint8_t SPOT[16] = {0, 1, 11, 4, 5, 8, 12, 13, 14, 14, 10, 9, 13, 6, 7, 15};
+static const char *const LANE_NAME[NLANES] = {"KICK+SNARE", "HATS", "TOMS+CLAP", "PERC"};
+#define LANE_OF(d) ((uint32_t)SPOT[CAR[d]] >> 2)
 static const uint8_t KEY_DRUM[NDRUMS] = {0, 16, 1, 17, 2, 18, 3, 4, 19, 5, 20, 6, 7, 21, 8, 22, 9, 23, 10, 11, 24, 12, 25, 13, 14, 26, 15};
 
 /* a crossing of the frog's, planned as it sets off. Crossing n is bar n's, and lands in the lowest lane on its first beat */
@@ -329,27 +333,42 @@ static float cars_long(uint32_t bits)
 
 static float step_beat(uint32_t step) { return (float)frog_tick(&song, step) / (float)RACE_PPQ; }        /* of its bar */
 
-/* the cars of one bar: when each sixteenth's pass the middle, and how far they reach from their own; 0: none */
-static struct { float at, half; } cars[BAR_STEPS];
+static uint32_t lane_bits(uint32_t bits, uint32_t lane)    /* the drums of them that are in that lane */
+{
+    uint32_t d, in = 0;
+    for (d = 0; d < NDRUMS; d++)
+        in |= LANE_OF(d) == lane ? 1u << d : 0u;
+    return bits & in;
+}
+
+/* the cars around one bar, a lane at a time: how far each sixteenth's reach from their own middle, 0: none; and when they
+ * pass the middle of the road, in beats from the bar's first. NEAR sixteenths of the bars before and after count too */
+#define NEAR 4u
+static struct { float at, half[NLANES]; } cars[BAR_STEPS + 2u * NEAR];
 
 static void look(uint32_t n)
 {
-    uint32_t i;
-    for (i = 0; i < BAR_STEPS; i++) {
-        uint32_t step = BAR_STEPS * n + i, bits = cars_at(step) & ~fresh_at(step);
-        cars[i].at = step_beat(i);
-        cars[i].half = bits ? 0.5f * fm_minf(cars_long(bits), JAM) + 7.0f : 0.0f;
+    uint32_t i, lane;
+    for (i = 0; i < BAR_STEPS + 2u * NEAR; i++) {
+        uint32_t step = BAR_STEPS * n + i - NEAR, bits;
+        int none = !n && i < NEAR;       /* (before the start) */
+        cars[i].at = none ? 0.0f : step_beat(step) - 4.0f * (float)n;
+        bits = none ? 0u : cars_at(step) & ~fresh_at(step);
+        for (lane = 0; lane < NLANES; lane++) {
+            uint32_t in = bits ? lane_bits(bits, lane) : 0u;
+            cars[i].half[lane] = in ? 0.5f * fm_minf(cars_long(in), JAM) + 7.0f : 0.0f;
+        }
     }
 }
 
-/* is there one over that place in a lane, from sixteenth i on for that many beats. (The lane's cars of other bars are far off) */
+/* is there one over that place in a lane, from sixteenth i on for that many beats */
 static int busy(uint32_t i, uint32_t lane, float x, float beats)
 {
     uint32_t k;
     x = lane & 1u ? MID_X - x : x - MID_X;                 /* (odd lanes go to the left) */
-    for (k = 4u * lane; k < 4u * lane + 4u; k++) {
-        float at = CAR_WAY * (cars[i].at - cars[k].at);
-        if (cars[k].half > 0.0f && x > at - cars[k].half && x < at + CAR_WAY * beats + cars[k].half)
+    for (k = i; k <= i + 2u * NEAR && k < BAR_STEPS + 2u * NEAR; k++) {
+        float at = CAR_WAY * (cars[i + NEAR].at - cars[k].at), half = cars[k].half[lane];
+        if (half > 0.0f && x > at - half && x < at + CAR_WAY * beats + half)
             return 1;
     }
     return 0;
@@ -369,7 +388,7 @@ static void plan(uint32_t n, way_t *w, uint32_t from)
             cost[BAR_STEPS][lane][c] = lane == NLANES - 1u ? 0 : NO_WAY;
     for (i = BAR_STEPS; i-- > 0u;)
         for (lane = 0; lane < NLANES; lane++) {
-            float wait = (i + 1u < BAR_STEPS ? cars[i + 1u].at : 4.0f) - cars[i].at;
+            float wait = cars[i + 1u + NEAR].at - cars[i + NEAR].at;
             uint32_t late = i >= 4u * lane + 4u ? i - 4u * lane - 3u : 4u * lane > i ? 4u * lane - i : 0u;
             int side = (int)(n * 2654435761u >> (8u + lane) & 1u);
             for (c = 0; c < FROG_COLS; c++) {
@@ -517,14 +536,26 @@ static void draw_car_of(uint32_t d, float x, int32_t y, int32_t dir, uint32_t li
     if (x > 240.0f || x + (float)len < 0.0f || y < -20 || y > STRIP + 20)
         return;
     d = CAR[d];
-    if (d == DR_HAT || d == DR_SHAKE) {  /* two wheels, and who is on them */
+    if (d == DR_HAT) {                   /* a motorbike, its rider low over the tank */
+        plate(&k, 0, -2, 7, 4, dark);
+        plate(&k, len - 7, -2, 7, 4, dark);
+        plate(&k, 2, -3, 4, 6, c);
+        plate(&k, 9, -3, 7, 6, c);
+        plate(&k, len - 7, -7, 2, 14, grey);
+        plate(&k, 5, -5, 6, 10, RGB(250, 120, 60));
+        plate(&k, 10, -6, 5, 2, RGB(250, 120, 60));
+        plate(&k, 10, 4, 5, 2, RGB(250, 120, 60));
+        hull(&k, 9, 6, 3, C_WHITE);
+        plate(&k, 13, -2, 2, 4, glass);
+        plate(&k, len - 2, -1, 2, 2, lamp);
+        return;
+    }
+    if (d == DR_SHAKE) {                 /* a bicycle, and who is on it */
         plate(&k, 0, -1, len, 3, dark);
-        plate(&k, 4, -2, len - 9, 5, d == DR_HAT ? c : grey);
+        plate(&k, 4, -2, len - 9, 5, grey);
         plate(&k, len - 6, -6, 2, 13, grey);
-        plate(&k, len / 2 - 5, -5, 7, 11, d == DR_HAT ? RGB(250, 120, 60) : c);
-        plate(&k, len / 2 - 3, -3, 6, 7, d == DR_HAT ? c : RGB(255, 235, 90));
-        if (d == DR_HAT)
-            plate(&k, len - 2, -1, 2, 3, lamp);
+        plate(&k, len / 2 - 5, -5, 7, 11, c);
+        plate(&k, len / 2 - 3, -3, 6, 7, RGB(255, 235, 90));
         return;
     }
     if (d == DR_CLAVE) {                 /* a skateboard */
@@ -649,13 +680,19 @@ static void draw_car_of(uint32_t d, float x, int32_t y, int32_t dir, uint32_t li
 static void draw_lane(uint32_t lane, float pos, int32_t top)
 {
     int32_t y = ROAD_END - LANE_TALL * (int32_t)lane - LANE_TALL / 2 - top, dir = lane & 1u ? -1 : 1;
-    uint32_t bar = (uint32_t)pos / RACE_BAR, i, d;
+    uint32_t first = (uint32_t)pos / STEP_TICKS, i, d;
     if (y < -LANE_TALL || y > STRIP + LANE_TALL)
         return;
-    for (i = 0; i < 12u; i++) {          /* its four sixteenths, in the last bar, this one and the next */
-        uint32_t step = BAR_STEPS * (bar + i / 4u) + 4u * lane + i % 4u - BAR_STEPS, bits = cars_at(step), now = fresh_at(step) & bits;
-        float x = MID_X + CAR_WAY * (float)dir * (pos - (float)frog_tick(&song, step)) / (float)RACE_PPQ, all = cars_long(bits), k, at;
-        if (!bits || (!bar && i < 4u) || x < -150.0f || x > 390.0f)
+    for (i = 0; i < 12u; i++) {          /* the sixteenths about now: a car is on the road for some seven of them */
+        uint32_t step = first + i - 5u, bits, now;
+        float x, all, k, at;
+        if (first + i < 5u)
+            continue;
+        bits = lane_bits(cars_at(step), lane);
+        now = fresh_at(step) & bits;
+        x = MID_X + CAR_WAY * (float)dir * (pos - (float)frog_tick(&song, step)) / (float)RACE_PPQ;
+        all = cars_long(bits);
+        if (!bits || x < -150.0f || x > 390.0f)
             continue;
         k = all > JAM ? JAM / all : 1.0f;                  /* too many: bumper on bumper */
         at = -0.5f * all * k;
@@ -779,9 +816,9 @@ static void draw_foot(float pos, int32_t top)
         if (i == at)
             back = mix(back, C_WHITE, 14);
         cv_rect(x + 1, yy, 14, h - 1, bits >> ui.drum & 1u ? c : back);
-        for (d = 0; d < NDRUMS; d++)     /* the others, a spot for each kind in four rows of four */
+        for (d = 0; d < NDRUMS; d++)     /* the others, a row for each lane */
             if (bits >> d & 1u && d != ui.drum)
-                cv_rect(x + 2 + 3 * (int32_t)(CAR[d] & 3u), yy + (3 - (int32_t)(CAR[d] >> 2)) * (h / 4), 2, h > 10 ? 4 : h / 4,
+                cv_rect(x + 2 + 3 * (int32_t)(SPOT[CAR[d]] & 3u), yy + (3 - (int32_t)LANE_OF(d)) * (h / 4), 2, h > 10 ? 4 : h / 4,
                         bits >> ui.drum & 1u ? ink : DRUM_RGB[d]);
         if (i == rv.cursor) {
             cv_rect(x, yy - 1, 16, 1, C_WHITE);
@@ -814,7 +851,6 @@ static void draw_countdown(uint32_t now, int32_t top)
 
 static void draw_road(void)
 {
-    static const char *const LANE_NAME[NLANES] = {"1", "2", "3", "4"};
     static const uint8_t EDGE[5] = {0, ROAD_TOP + LANE_TALL, ROAD_TOP + 3 * LANE_TALL, ROAD_TOP + 5 * LANE_TALL, 240};         /* no strip ends in a lane: it would cut a car in two */
     uint32_t strip, i, now = plat_ms(), n;
     int32_t x, y;
@@ -840,8 +876,8 @@ static void draw_road(void)
         for (i = 1; i < NLANES; i++)
             for (x = 4; x < 240; x += 24)
                 cv_rect(x, ROAD_TOP + LANE_TALL * (int32_t)i - 1 - top, 13, 2, i == 2u ? RGB(250, 205, 70) : RGB(170, 172, 180));
-        for (i = 0; i < NLANES; i++)     /* the beats, on the road; this one bright */
-            cv_text(5, ROAD_END - LANE_TALL * (int32_t)i - LANE_TALL / 2 - 8 - top, &FONT_B, LANE_NAME[i], i == (uint32_t)t % 4u ? RGB(200, 204, 220) : RGB(112, 116, 134));
+        for (i = 0; i < NLANES; i++)     /* what is in them, on the road; the lane of this beat bright */
+            cv_text(5, ROAD_END - LANE_TALL * (int32_t)i - LANE_TALL / 2 - 8 - top, &FONT_XS, LANE_NAME[i], i == (uint32_t)t % 4u ? RGB(200, 204, 220) : RGB(112, 116, 134));
         cv_rect(0, ROAD_END - top, 240, FOOT_Y - ROAD_END, RGB(70, 160, 60));
         for (x = 3, y = 0; x < 240; x += 9, y = (y + 7) % 13)
             cv_rect(x, ROAD_END + 3 + y - top, 1, 4, RGB(140, 215, 90));
@@ -853,7 +889,7 @@ static void draw_road(void)
         for (i = 0; i < NLANES; i++)
             draw_lane(i, pos, top);
         for (i = 0; i < NFRESH && i < rv.nfresh; i++) {    /* a car has come in */
-            uint32_t age = now - rv.fresh[i].at, lane = rv.fresh[i].step / 4u & 3u, k;
+            uint32_t age = now - rv.fresh[i].at, lane = LANE_OF(rv.fresh[i].drum), k;
             float cy = (float)(ROAD_END - LANE_TALL * (int32_t)lane - LANE_TALL / 2 - top), r = 16.0f + 0.07f * (float)age;
             if (age < 260u)
                 for (k = 0; k < 8u; k++) {
