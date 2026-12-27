@@ -28,7 +28,8 @@ from make_site import product_of, strip_module  # noqa: E402
 TOP = APP / "build" / "site"
 OUT = TOP / "website"
 PKG = APP / "build" / "plankton.fwsc"
-ANALYTICS_ID = ""                        # Google Analytics' measurement ID, "G-..."; empty: no analytics (web/analytics.js)
+ANALYTICS_ID = "G-XXWYNZC7YH"            # Google Analytics' measurement ID, meertens.dev's; empty: no analytics (web/analytics.js)
+HOST = (APP / "CNAME").read_text().strip()
 
 
 def swap(html, old, new):
@@ -221,6 +222,20 @@ def counted(html, path):
     return swap(html, "</body>", f'<script src="{path}analytics.js"></script>\n</body>') if ANALYTICS_ID else html
 
 
+def addressed(html, path, title):
+    """the page with its own address for search engines, after its title"""
+    return swap(html, title, f'{title}\n<link rel="canonical" href="https://{HOST}/{path}">')
+
+
+def sitemap(out):
+    """sitemap.xml with every page, and robots.txt, which says where it is"""
+    pages = ["", *(f"{w['id']}/" for w in WORLDS), "install/"]
+    urls = "".join(f"  <url><loc>https://{HOST}/{p}</loc></url>\n" for p in pages)
+    (out / "sitemap.xml").write_text('<?xml version="1.0" encoding="UTF-8"?>\n'
+                                     f'<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n{urls}</urlset>\n', encoding="utf-8")
+    (out / "robots.txt").write_text(f"User-agent: *\nAllow: /\n\nSitemap: https://{HOST}/sitemap.xml\n", encoding="utf-8")
+
+
 def game(out):
     """the game's page at the top, and once more for each world; the files it loads are in play/"""
     page = (APP / "build" / "page" / "index.html").read_text(encoding="utf-8")
@@ -231,13 +246,15 @@ def game(out):
         if not re.fullmatch(r"G-[A-Z0-9]+", ANALYTICS_ID):
             raise SystemExit(f"make_site: {ANALYTICS_ID!r} is not a measurement ID")
         js = (APP / "web" / "analytics.js").read_text(encoding="utf-8")
-        js = swap(swap(js, "/*ID*/", ANALYTICS_ID), "/*HOST*/", (APP / "CNAME").read_text().strip())
+        js = swap(swap(js, "/*ID*/", ANALYTICS_ID), "/*HOST*/", HOST)
         (out / "play" / "analytics.js").write_text(js, encoding="utf-8")
     head = '<html lang="en">\n<head>'
-    (out / "index.html").write_text(swap(page, head, head + '\n<base href="play/">'), encoding="utf-8")
+    title = "<title>Plankton for the FM-1</title>"
+    (out / "index.html").write_text(addressed(swap(page, head, head + '\n<base href="play/">'), "", title), encoding="utf-8")
     for i, w in enumerate(WORLDS):
         own = swap(page, head, head + '\n<base href="../play/">')
-        own = swap(own, "<title>Plankton for the FM-1</title>", f"<title>{text.escape(w['name'])} · Plankton for the FM-1</title>")
+        own_title = f"<title>{text.escape(w['name'])} · Plankton for the FM-1</title>"
+        own = addressed(swap(own, title, own_title), f"{w['id']}/", own_title)
         own = swap(own, "\n<body>", f'\n<body data-world="{i}">')
         own = re.sub(r'<meta name="description" content="[^"]*">', lambda _: f'<meta name="description" content="{text.escape(w["what"])}">', own)
         (out / w["id"]).mkdir()
@@ -273,11 +290,15 @@ def main():
     shutil.rmtree(TOP, ignore_errors=True)
     install = OUT / "install"
     install.mkdir(parents=True)
+    title = "<title>Install · Plankton</title>"
+    html = addressed(html, "install/", title)
+    html = swap(html, title, title + '\n<meta name="description" content="Install Plankton, five little musical worlds, on your M-VAVE FM-1 from the browser.">')
     (install / "index.html").write_text(counted(html, "../play/"), encoding="utf-8")
     shutil.copy(PKG, install / "plankton.fwsc")
     shutil.copy(BASE / "LICENSE", install / "LICENSE.txt")
     shutil.copytree(APP / "build" / "page", OUT / "play")
     game(OUT)
+    sitemap(OUT)
     shutil.copy(APP / "web" / "FLASHING.md", TOP / "FLASHING.md")
     start = TOP / "Start Plankton.command"
     shutil.copy(APP / "web" / "start.command", start)

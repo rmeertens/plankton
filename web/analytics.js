@@ -4,7 +4,7 @@
 // "Cookies" at the foot of the page asks again. web/make_site.py puts the measurement ID in; without one it leaves this out.
 (() => {
   "use strict";
-  const ID = "/*ID*/", HOST = "/*HOST*/", KEY = "plankton-analytics";
+  const ID = "/*ID*/", HOST = "/*HOST*/", KEY = "plankton-analytics", PREFIX = "plankton";
   if (location.hostname !== HOST) return;
   let answer = null, running = false;
   try { answer = localStorage.getItem(KEY); } catch { /* private window: it is asked each time */ }
@@ -16,17 +16,16 @@
     window.dataLayer = window.dataLayer || [];
     window.gtag = function () { window.dataLayer.push(arguments); };
     window.gtag("js", new Date());
-    window.gtag("config", ID, { allow_google_signals: false, allow_ad_personalization_signals: false });
+    window.gtag("config", ID, { cookie_domain: HOST, cookie_prefix: PREFIX, allow_google_signals: false, allow_ad_personalization_signals: false });
     const s = document.createElement("script");
     s.async = true;
     s.src = `https://www.googletagmanager.com/gtag/js?id=${ID}`;
     document.head.append(s);
   }
-  function stop() {                                    // and its cookies away: _ga, _ga_XXXX
+  function stop() {                                    // and its cookies away: plankton_ga, plankton_ga_XXXX, not the _ga of other meertens.dev sites
     window[`ga-disable-${ID}`] = true;
-    const up = HOST.split(".").map((_, i, all) => all.slice(i).join("."));
-    for (const c of document.cookie.split("; ").map((x) => x.split("=")[0]).filter((x) => /^_ga/.test(x)))
-      for (const d of ["", ...up.map((x) => `; domain=${x}`)]) document.cookie = `${c}=; path=/; max-age=0${d}`;
+    for (const c of document.cookie.split("; ").map((x) => x.split("=")[0]).filter((x) => x.startsWith(`${PREFIX}_ga`)))
+      for (const d of ["", `; domain=${HOST}`]) document.cookie = `${c}=; path=/; max-age=0${d}`;
   }
 
   const style = document.createElement("style");
