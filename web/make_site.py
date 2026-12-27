@@ -28,6 +28,7 @@ from make_site import product_of, strip_module  # noqa: E402
 TOP = APP / "build" / "site"
 OUT = TOP / "website"
 PKG = APP / "build" / "plankton.fwsc"
+ANALYTICS_ID = ""                        # Google Analytics' measurement ID, "G-..."; empty: no analytics (web/analytics.js)
 
 
 def swap(html, old, new):
@@ -90,7 +91,7 @@ MAIN = """<header class="top"><b>Plankton</b><nav class="playlink"><a href="../"
   <div id="insecure" class="note" hidden><p><strong>This address can't reach the FM-1.</strong> Browsers allow MIDI only on an https:// address, or on localhost. Open this page over https.</p></div>
   <div id="nobrowser" class="note" hidden><p><strong>This browser can't install it.</strong> Open this page in Chrome or Edge on a computer.</p></div>
   <div class="note">
-    <p><strong>Not tried on a real FM-1 yet.</strong> It has only run in an FM-1 emulator. The FM-1 has no spare copy of its firmware, so if something goes wrong it may not start until you <a href="https://github.com/hugelton/felucca-bsp/tree/main/tools" target="_blank" rel="noopener">recover it with a Mac<span class="sr"> (opens in a new tab)</span></a>.</p>
+    <p><strong>Before you start.</strong> The FM-1 has no spare copy of its firmware, so if something goes wrong while it is written it may not start until you <a href="https://github.com/hugelton/felucca-bsp/tree/main/tools" target="_blank" rel="noopener">recover it with a Mac<span class="sr"> (opens in a new tab)</span></a>.</p>
     <p>It replaces M-VAVE's firmware, and the patches and settings saved on the FM-1 can be lost. You can <a href="#stock" id="tostock">put M-VAVE's firmware back</a> later.</p>
   </div>
   <ol class="steps">
@@ -215,11 +216,23 @@ MOVED = """<!doctype html>
 """
 
 
+def counted(html, path):
+    """the page with web/analytics.js, which is at path from it"""
+    return swap(html, "</body>", f'<script src="{path}analytics.js"></script>\n</body>') if ANALYTICS_ID else html
+
+
 def game(out):
     """the game's page at the top, and once more for each world; the files it loads are in play/"""
     page = (APP / "build" / "page" / "index.html").read_text(encoding="utf-8")
     page = swap(page, "</body>", '<p style="margin:24px 0;text-align:center"><a style="color:inherit" href="https://github.com/rmeertens/plankton">'
                                  "Source and firmware on GitHub (MPL-2.0)</a></p>\n</body>")
+    page = counted(page, "")
+    if ANALYTICS_ID:
+        if not re.fullmatch(r"G-[A-Z0-9]+", ANALYTICS_ID):
+            raise SystemExit(f"make_site: {ANALYTICS_ID!r} is not a measurement ID")
+        js = (APP / "web" / "analytics.js").read_text(encoding="utf-8")
+        js = swap(swap(js, "/*ID*/", ANALYTICS_ID), "/*HOST*/", (APP / "CNAME").read_text().strip())
+        (out / "play" / "analytics.js").write_text(js, encoding="utf-8")
     head = '<html lang="en">\n<head>'
     (out / "index.html").write_text(swap(page, head, head + '\n<base href="play/">'), encoding="utf-8")
     for i, w in enumerate(WORLDS):
@@ -260,7 +273,7 @@ def main():
     shutil.rmtree(TOP, ignore_errors=True)
     install = OUT / "install"
     install.mkdir(parents=True)
-    (install / "index.html").write_text(html, encoding="utf-8")
+    (install / "index.html").write_text(counted(html, "../play/"), encoding="utf-8")
     shutil.copy(PKG, install / "plankton.fwsc")
     shutil.copy(BASE / "LICENSE", install / "LICENSE.txt")
     shutil.copytree(APP / "build" / "page", OUT / "play")

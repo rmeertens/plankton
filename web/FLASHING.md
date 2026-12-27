@@ -1,6 +1,6 @@
 # Putting Plankton on the FM-1
 
-**This build has not run on a real FM-1 yet.** It has run in an FM-1 emulator, where this website replaced M-VAVE's
+Plankton has been tried on a real FM-1, and in an FM-1 emulator, where this website replaced M-VAVE's
 V15 firmware with it.
 
 ## Before you start
