@@ -11,6 +11,8 @@ A firmware for the M-VAVE FM-1 synth, inspired by Electroplankton. The **ENV** b
   above, which answer with tones of their own.
 - **Frogbeat:** a drum machine. A frog crosses the road once a bar, a lane a beat, to a metronome while the road is empty. Every
   drum you play becomes a car that comes by again at that place in the loop, and the frog finds its way between them.
+  Each lane has its own drums, from the bottom up kicks and snares, hats and cymbals, toms and claps, and other percussion, and
+  each kind of drum its own vehicle.
 
 ![The six worlds: arrows, leaves, birds, ArpegiRacer, FlowerGrow and Frogbeat](docs/worlds.png)
 
