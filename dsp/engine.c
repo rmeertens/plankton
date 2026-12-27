@@ -2,6 +2,7 @@
 #include "engine.h"
 #include "birds.h"
 #include "garden.h"
+#include "frog.h"
 #include "plat.h"
 #include "fastmath.h"
 
@@ -71,6 +72,7 @@ void eng_defaults(song_t *s)
         s->race_key[i] = 7;                            /* C4 */
     birds_defaults(s);
     garden_defaults(s);
+    frog_defaults(s);
 }
 
 uint32_t eng_step(uint32_t cell, uint32_t dir)
@@ -383,10 +385,11 @@ void eng_silence(void)
     }
     echo_lp = 0.0f;
     birds_silence();
+    frog_silence();
 }
 
 /* ------------------------------------------------------------------ clock --- */
-static uint32_t step;                                  /* sixteenths since the start; in the race, its ticks */
+static uint32_t step;                                  /* sixteenths since the start; in the race and on the road, ticks */
 static float step_pos;                                 /* samples into this one */
 static uint32_t seen_home, seen_preview, seen_world;
 static uint32_t fly_left;                              /* frames until the fishes' next tick */
@@ -404,6 +407,7 @@ static void go_home(void)
         play.fish[s].on = 0;
     birds_home();
     garden_home();
+    frog_home();
     for (s = 0; s < NSPRITES; s++) {
         play.cur[s] = START[s];
         play.next[s] = (uint8_t)eng_step(START[s], song.arrow[START[s]]);
@@ -444,6 +448,11 @@ static void on_step(void)
     if (song.world == WORLD_GARDEN) {
         fresh = 0;
         garden_step(step);
+        return;
+    }
+    if (song.world == WORLD_ROAD) {
+        fresh = 0;
+        frog_step(step);
         return;
     }
     for (s = 0; s < NSPRITES; s++) {
@@ -603,11 +612,12 @@ void eng_render(int32_t *lr, uint32_t n, uint32_t gain_q12)
         seen_world = song.world;
         go_home();
     }
-    if (song.world == WORLD_RACE)
+    if (song.world == WORLD_RACE || song.world == WORLD_ROAD)
         len /= (float)(RACE_PPQ / 4u);
     garden_keys((float)step + fm_clampf(step_pos / len, 0.0f, 1.0f), song.world == WORLD_GARDEN);
     if (song.world == WORLD_GARDEN)
         garden_grow(n);
+    frog_keys(song.world == WORLD_ROAD);
     if (song.world == WORLD_LEAVES)
         for (s = 0; s < NLEAVES; s++)
             eng_leaf(&song, s, &leaf[s]);
@@ -643,12 +653,17 @@ void eng_render(int32_t *lr, uint32_t n, uint32_t gain_q12)
         }
         render_voices(m);
         birds_render(m, ctl.running && song.world == WORLD_BIRDS, mix_l, mix_r, send_e, send_v);
+        frog_render(m, mix_l, mix_r, send_v);
         effects(lr, m, tap, gain);
         lr += 2u * m;
         n -= m;
     }
     if (song.world == WORLD_RACE) {
         play.race_pos = (float)step + fm_clampf(step_pos / len, 0.0f, 1.0f);
+        return;
+    }
+    if (song.world == WORLD_ROAD) {
+        frogs.pos = (float)step + fm_clampf(step_pos / len, 0.0f, 1.0f);
         return;
     }
     if (song.world == WORLD_GARDEN) {

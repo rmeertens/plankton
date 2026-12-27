@@ -6,7 +6,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Plankton for the FM-1</title>
-<meta name="claude:search" content="A playable test of Plankton, a firmware for the M-VAVE FM-1 synth, inspired by Luminaria in Electroplankton. Five worlds: glowing plankton swim over a 5 by 5 grid of arrows and play a note in each cell, and fish launched at a tree bounce off its leaves, each bounce a tone; birds shot at a castle drone as they fly; in ArpegiRacer a bird, a runner, a car, a boat and a mole play arpeggios at five speeds; in FlowerGrow, soft tones become bees that play four water lilies. Turn arrows and leaves, change key, scale and tempo. A music toy, sequencer and synth emulator.">
+<meta name="claude:search" content="A playable test of Plankton, a firmware for the M-VAVE FM-1 synth, inspired by Luminaria in Electroplankton. Six worlds: glowing plankton swim over a 5 by 5 grid of arrows and play a note in each cell, and fish launched at a tree bounce off its leaves, each bounce a tone; birds shot at a castle drone as they fly; in ArpegiRacer a bird, a runner, a car, a boat and a mole play arpeggios at five speeds; in FlowerGrow, soft tones become bees that play four water lilies; in Frogbeat, a drum machine, the drums you play come by as cars and a frog crosses between them once a beat. Turn arrows and leaves, change key, scale and tempo. A music toy, sequencer and synth emulator.">
 <meta name="description" content="PLANKTON for the M-VAVE FM-1, in the browser: the same code the FM-1 runs.">
 <link rel="stylesheet" href="fonts/fonts.css">
 <style>
@@ -115,8 +115,9 @@ body > header { margin-bottom: 1.2rem; }
   <div class="sea"><canvas id="sea" width="480" height="480" aria-label="The FM-1's screen, large. Click a cell, a leaf, a bird or a flower to pick it."></canvas>
     <button type="button" id="dive">Start the sound</button></div>
   <div class="how">
-    <h2>Five worlds to play</h2>
+    <h2>Six worlds to play</h2>
     <div class="turns"><button type="button" id="env">Switch world (ENV)</button></div>
+    <p><b>Frogbeat:</b> a drum machine. A frog crosses the road once a beat, and with no cars about you hear a metronome. Every drum you play becomes a car that comes by again at that place in each round, and the frog finds its way between them. Click the road to play one of eight drums, the kick on the left to the shaker on the right, or use the lower eight white keys on the panel below. The upper eight white keys take that drum's cars away. KNOB4 makes the loop 1, 2 or 4 bars. To place cars exactly, SELECT moves the white frame in the loop at the foot and SEL puts the picked drum there. Shuffle makes up a beat.</p>
     <p><b>FlowerGrow:</b> every key plays a soft tone that flies off as a bee, and the four water lilies it lands on answer with tones of their own. Click the water to let bees out, further right for a higher tone, and click a flower to pick it. SEL opens and closes the picked flower; on the panel below, KNOB1 to KNOB4 change its size and note, how far it opens, its petals and its kind.</p>
     <p><b>Birds:</b> shoot birds at a castle. Each one drones while it flies: a steeper angle is a higher note, more speed a more intense drone. Click one of the six birds at the bottom to shoot it once. On the panel below, SELECT picks a bird, and KNOB1 to KNOB4 change its angle, its volume, its speed and whether it keeps firing. Switch several on to layer them.</p>
     <p><b>Leaves:</b> a launcher shoots fish at a tree, and every bounce off a leaf plays its note and turns it a bit redder, until it slowly goes green again. Click a leaf, then turn it. On the panel below, KNOB1 changes its length and KNOB2 to KNOB4 the launcher.</p>
@@ -160,21 +161,22 @@ body > header { margin-bottom: 1.2rem; }
 <section class="how" style="margin-top:24px">
   <h2>On the FM-1</h2>
   <div style="overflow-x:auto"><table class="does">
-    <tr><th></th><th>Leaves</th><th>Arrows</th><th>Birds</th><th>ArpegiRacer</th><th>FlowerGrow</th></tr>
-    <tr><th>ENV</th><td>To the birds</td><td>To the leaves</td><td>To ArpegiRacer</td><td>To FlowerGrow</td><td>To the arrows</td></tr>
-    <tr><th>Keys</th><td>The white keys F G A B C D pick a leaf, bottom left to top right, and play it</td><td>The 25 keys from the left pick a cell, bottom left to top right, play it, and turn its arrow 45 degrees</td><td>The white keys F G A B C D shoot birds 1 to 6. The same keys an octave higher switch that bird on or off: a bird that is on fires again and again</td><td>One key: the scale's chord on it. Several held together: just those notes. Either ends the tour</td><td>Each plays a soft tone that turns into a bee, eight at most</td></tr>
-    <tr><th>SELECT</th><td>Turns the leaf, 5 degrees a click</td><td>Turns the arrow, 45 degrees a click, both ways</td><td>Picks one of the six birds</td><td>Picks the racer: bird, runner, car, boat or mole</td><td>Picks one of the four water lilies</td></tr>
-    <tr><th>KNOB1</th><td>The leaf's length, and its note: longer is lower</td><td rowspan="4">Speed of the whale, jellyfish, turtle and shrimp: off, 1 bar, 1/2, 1/4, 1/16</td><td>The picked bird's angle, and its note: steeper is higher</td><td>The picked racer's instrument, one of nine</td><td>The picked flower's size, and its note: bigger is lower</td></tr>
-    <tr><th>KNOB2</th><td>The launcher's angle</td><td>Its volume</td><td>Its loudness; at zero it stands still</td><td>How far it is open. Closed, bees only knock on it, and one inside sleeps</td></tr>
-    <tr><th>KNOB3</th><td>The launcher's speed</td><td>Its speed, and how intense its drone is. With GLO held: how long all flights take</td><td>Its pattern: up, down, up and down, skip, random</td><td>Its petals, 3 to 8: the tones a bee gets out of it</td></tr>
-    <tr><th>KNOB4</th><td>How often it launches: off, 1 bar, 1/2, 1/4, 1/16</td><td>On or off: whether it fires by itself. With GLO held: how long all drones ring on after landing</td><td>Its speed, off to 1/32. All start off</td><td>Its kind, and its sound: red, white, blue, gold, pink, violet</td></tr>
-    <tr><th>ALGORITHM</th><td>Key. With GLO held: tempo</td><td>Tempo. With GLO held: key</td><td>Key. With GLO held: tempo</td><td>Tempo. With GLO held: key</td><td>Key. With GLO held: tempo</td></tr>
-    <tr><th>PRESETS</th><td colspan="5">Scale</td></tr>
-    <tr><th>SEL</th><td>Sound: whale, jellyfish, turtle or shrimp</td><td></td><td>The picked bird's drone: hum, reed, organ, glass, growl or choir</td><td>The next racer</td><td>Opens or closes the picked flower</td></tr>
-    <tr><th>ARP, SEQ</th><td>Shuffle the leaves, and swap back</td><td>Shuffle the arrows, and swap back</td><td>Shuffle the angles and speeds, and swap back</td><td>The picked racer's octaves, 1 to 3, and the tour of four chords on or off</td><td>Shuffle the flowers, and swap back</td></tr>
-    <tr><th>PLAY, HOME</th><td colspan="5">Start or stop, and back to the start</td></tr>
-    <tr><th>OCT- and OCT+</th><td colspan="5">Octave down or up</td></tr>
-    <tr><th>SAVE</th><td colspan="5">Keeps all the worlds for the next power-on (here, in this browser)</td></tr>
+    <tr><th></th><th>Leaves</th><th>Arrows</th><th>Birds</th><th>ArpegiRacer</th><th>FlowerGrow</th><th>Frogbeat</th></tr>
+    <tr><th>ENV</th><td>To the birds</td><td>To the leaves</td><td>To ArpegiRacer</td><td>To FlowerGrow</td><td>To Frogbeat</td><td>To the arrows</td></tr>
+    <tr><th>Keys</th><td>The white keys F G A B C D pick a leaf, bottom left to top right, and play it</td><td>The 25 keys from the left pick a cell, bottom left to top right, play it, and turn its arrow 45 degrees</td><td>The white keys F G A B C D shoot birds 1 to 6. The same keys an octave higher switch that bird on or off: a bird that is on fires again and again</td><td>One key: the scale's chord on it. Several held together: just those notes. Either ends the tour</td><td>Each plays a soft tone that turns into a bee, eight at most</td><td>The lower eight white keys play kick, snare, clap, hat, open hat, tom, bell and shaker, and put a car where you play them. The upper eight, in the same order, take that drum's cars away</td></tr>
+    <tr><th>SELECT</th><td>Turns the leaf, 5 degrees a click</td><td>Turns the arrow, 45 degrees a click, both ways</td><td>Picks one of the six birds</td><td>Picks the racer: bird, runner, car, boat or mole</td><td>Picks one of the four water lilies</td><td>Moves the white frame through the loop</td></tr>
+    <tr><th>KNOB1</th><td>The leaf's length, and its note: longer is lower</td><td rowspan="4">Speed of the whale, jellyfish, turtle and shrimp: off, 1 bar, 1/2, 1/4, 1/16</td><td>The picked bird's angle, and its note: steeper is higher</td><td>The picked racer's instrument, one of nine</td><td>The picked flower's size, and its note: bigger is lower</td><td>The picked drum's pitch</td></tr>
+    <tr><th>KNOB2</th><td>The launcher's angle</td><td>Its volume</td><td>Its loudness; at zero it stands still</td><td>How far it is open. Closed, bees only knock on it, and one inside sleeps</td><td>Its loudness</td></tr>
+    <tr><th>KNOB3</th><td>The launcher's speed</td><td>Its speed, and how intense its drone is. With GLO held: how long all flights take</td><td>Its pattern: up, down, up and down, skip, random</td><td>Its petals, 3 to 8: the tones a bee gets out of it</td><td>The metronome: when the road is empty, on, off</td></tr>
+    <tr><th>KNOB4</th><td>How often it launches: off, 1 bar, 1/2, 1/4, 1/16</td><td>On or off: whether it fires by itself. With GLO held: how long all drones ring on after landing</td><td>Its speed, off to 1/32. All start off</td><td>Its kind, and its sound: red, white, blue, gold, pink, violet</td><td>The loop: 1, 2 or 4 bars. A longer one starts as a copy</td></tr>
+    <tr><th>ALGORITHM</th><td>Key. With GLO held: tempo</td><td>Tempo. With GLO held: key</td><td>Key. With GLO held: tempo</td><td>Tempo. With GLO held: key</td><td>Key. With GLO held: tempo</td><td>Tempo. With GLO held: swing</td></tr>
+    <tr><th>PRESETS</th><td colspan="5">Scale</td><td>Drum kit: studio, electro, jungle</td></tr>
+    <tr><th>SEL</th><td>Sound: whale, jellyfish, turtle or shrimp</td><td></td><td>The picked bird's drone: hum, reed, organ, glass, growl or choir</td><td>The next racer</td><td>Opens or closes the picked flower</td><td>Puts the picked drum in the white frame, or takes it out</td></tr>
+    <tr><th>ARP, SEQ</th><td>Shuffle the leaves, and swap back</td><td>Shuffle the arrows, and swap back</td><td>Shuffle the angles and speeds, and swap back</td><td>The picked racer's octaves, 1 to 3, and the tour of four chords on or off</td><td>Shuffle the flowers, and swap back</td><td>Makes up a beat, and swaps back. ARP with GLO held clears the road</td></tr>
+    <tr><th>PLAY, HOME</th><td colspan="6">Start or stop, and back to the start</td></tr>
+    <tr><th>OCT- and OCT+</th><td colspan="5">Octave down or up</td><td>A shorter or longer loop</td></tr>
+    <tr><th>REC</th><td colspan="5"></td><td>Keys make cars, or just play</td></tr>
+    <tr><th>SAVE</th><td colspan="6">Keeps all the worlds for the next power-on (here, in this browser)</td></tr>
   </table></div>
 </section>
 <details class="speak" id="speak">
@@ -882,6 +884,12 @@ $("reset").addEventListener("click", () => {
     const [red, green, blue] = g.getImageData(476, 2, 1, 1).data;       // the leaves' sky is green, the arrows' water blue
     const px = (e.clientX - r.left) / r.width * 240, py = (e.clientY - r.top) / r.height * 240;
     const leaf = (py < 102 ? 4 : py < 154 ? 2 : 0) + (px > 154 ? 1 : 0);
+    const [r0, g0, b0] = g.getImageData(476, 1, 1, 1).data;
+    if (r0 > 220 && g0 > 190 && b0 < 110) {                               // the road has a yellow line at the very top: a drum
+      holdDown("sea", "key", [0, 2, 4, 6, 7, 9, 11, 12][Math.max(0, Math.min(7, Math.floor(px / 30)))]);
+      letGo("sea");
+      return;
+    }
     const purple = red > green, race = red > 66, white = [0, 2, 4, 6, 7, 9];     // the birds' sky is a deep purple, the race's a lighter one
     const bird = Math.max(0, Math.min(5, Math.floor(px / 40)));
     if (red < 80 && blue > 70 && green > 60 && Math.abs(green - blue) < 45) {      // the pond: a tone, or a flower to pick
