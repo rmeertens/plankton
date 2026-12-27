@@ -162,6 +162,25 @@ static void hatch(uint32_t key, float now)
     choose(b, now, NFLOWERS);
 }
 
+/* bees sent off by hand. Stopped, nothing flies, so then they are gone at once */
+static void send_off(uint32_t what, float now)
+{
+    bee_t *last = 0;
+    uint32_t i;
+    for (i = 0; i < BEE_SLOTS; i++)
+        if (garden.bee[i].is != BEE_NONE && garden.bee[i].is != BEE_AWAY && (!last || garden.bee[i].born > last->born))
+            last = &garden.bee[i];
+    for (i = 0; i < BEE_SLOTS; i++) {
+        bee_t *b = &garden.bee[i];
+        if (b->is == BEE_NONE || b->is == BEE_AWAY || !(what == BEES_ALL || (what == BEES_LAST ? b == last : b->key == what - BEES_OF)))
+            continue;
+        if (ctl.running)
+            send_away(b, now);
+        else
+            b->is = BEE_NONE;
+    }
+}
+
 void garden_home(void)
 {
     uint32_t i;
@@ -195,6 +214,10 @@ void garden_keys(float now, int here)
         seen_w = gctl.w - 16u;
     while (seen_w != gctl.w) {
         uint32_t key = gctl.key[seen_w++ & 15u];
+        if (key >= 27u) {
+            send_off(key, now);
+            continue;
+        }
         eng_soft(INST_SOFT, garden_key_note(&song, key), 0.95f, KEY_X(key) * (1.0f / 240.0f));
         hatch(key, now);
     }

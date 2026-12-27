@@ -51,7 +51,7 @@ Then open <http://localhost:8300/play/> to play it, or <http://localhost:8300/> 
 | ARP / SEQ | Shuffle the leaves / swap back | Shuffle the arrows / swap back | Shuffle angles and speeds / swap back | The picked racer's octaves, 1 to 3 / the tour of four chords on or off | Shuffle the flowers / swap back | Make up a beat / bring back what was there, or what was taken away (ARP with GLO held clears the road) |
 | PLAY / HOME | Start or stop / back to the start | the same | the same | the same | the same; HOME also clears the bees | the same |
 | OCT- / OCT+ | Octave | the same | the same | the same | the same | A shorter or longer loop |
-| REC |  |  |  |  |  | Takes the picked drum's cars away. Held with a drum's key: that drum's. Held for three seconds: everything, after a countdown; let go sooner to keep it all |
+| REC |  |  |  |  | Sends the last bee out away again. Held with a key: that key's bees. Held for three seconds: all of them, after a countdown; let go sooner to keep them | Takes the picked drum's cars away. Held with a drum's key: that drum's. Held for three seconds: everything, after a countdown; let go sooner to keep it all |
 | SAVE | Keeps all the worlds | the same | the same | the same | the same | the same |
 
 The keys and knobs are ignored for about the first second after switching on.

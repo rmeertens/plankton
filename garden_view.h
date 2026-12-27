@@ -25,6 +25,8 @@ static struct {
     uint8_t shake[NFLOWERS];                               /* after a knock */
     struct { float x, y; uint32_t at; uint16_t c; } ring[NRINGS];        /* on the water, going out: one for each tone */
     uint32_t nring, seen_keys;
+    uint8_t rec;                                           /* REC: 0 up, 1 held, 2 held and used, with a key or for all */
+    uint32_t rec_at;                                       /* when it went down */
     uint32_t tones[NFLOWERS], knocks[NFLOWERS], key_tones[27];
     uint8_t key_light[27];
     flower_t other[NFLOWERS];                              /* the flowers before the last shuffle */
@@ -68,12 +70,61 @@ static void garden_toggle(void)
     app_say(KIND_NAME[f->kind], f->open ? "OPEN" : "CLOSED");
 }
 
-/* every key plays its tone, and lets a bee out */
+static void garden_tell(uint32_t what)
+{
+    gctl.key[gctl.w & 15u] = (uint8_t)what;
+    gctl.w++;
+}
+
+/* bees fly off, and how many stay is said: BEES_LAST, BEES_ALL, or BEES_OF + a key */
+static void garden_off(uint32_t what)
+{
+    uint32_t i, left = garden_bees();
+    char t[12];
+    if (what == BEES_ALL)
+        left = 0;
+    else if (what == BEES_LAST)
+        left -= left > 0u;
+    else
+        for (i = 0; i < BEE_SLOTS; i++)
+            left -= garden.bee[i].is != BEE_NONE && garden.bee[i].is != BEE_AWAY && garden.bee[i].key == what - BEES_OF && left > 0u;
+    garden_tell(what);
+    int_text(left, t);
+    app_say(left ? t : "NO", left == 1u ? "BEE" : "BEES");
+}
+
+/* REC: let go soon, the last bee out flies off; with a key, that key's; held for three seconds, all of them, and it counts
+ * down to that; let go while it counts, they stay */
+static void garden_rec_held(uint32_t btn, uint32_t pressed)
+{
+    uint32_t held = plat_ms() - gv.rec_at;
+    if (pressed >> B_REC & 1u) {
+        gv.rec = 1;
+        gv.rec_at = plat_ms();
+        return;
+    }
+    if (btn >> B_REC & 1u) {
+        if (gv.rec == 1u && held >= REC_ALL) {
+            gv.rec = 2;
+            garden_off(BEES_ALL);
+        }
+        return;
+    }
+    if (gv.rec == 1u && song.world == WORLD_GARDEN && held < REC_COUNTS)
+        garden_off(BEES_LAST);
+    gv.rec = 0;
+}
+
+/* every key plays its tone, and lets a bee out; with REC held its bees fly off */
 static void garden_key(uint32_t k)
 {
     char t[8];
-    gctl.key[gctl.w & 15u] = (uint8_t)k;
-    gctl.w++;
+    if (plat_buttons() >> B_REC & 1u) {
+        gv.rec = 2;
+        garden_off(BEES_OF + k);
+        return;
+    }
+    garden_tell(k);
     ctl.running = 1;
     if (ann_on()) {
         note_name(garden_key_note(&song, k), t);
@@ -434,7 +485,8 @@ static void garden_moved(void)                             /* what the picture r
     gv.drawn = now;
     for (; gv.seen_keys != gctl.w; gv.seen_keys++) {       /* a tone falls into the pond */
         uint32_t key = gctl.key[gv.seen_keys & 15u];
-        add_ring(KEY_X(key), 226.0f, mix(tone_rgb(key), C_WHITE, 10), now);
+        if (key < 27u)
+            add_ring(KEY_X(key), 226.0f, mix(tone_rgb(key), C_WHITE, 10), now);
     }
     for (i = 0; i < NFLOWERS; i++) {
         uint32_t t = garden.tones[i], n = garden.knocks[i];
@@ -563,6 +615,7 @@ static void draw_garden(void)
         for (i = 0; i < BEE_SLOTS; i++)
             if (show[i])
                 draw_bee(bx[i], by[i], ux[i], uy[i], b[i].key, young[i], high[i], gv.key_light[b[i].key % 27u], now + i * 17u, b[i].is == BEE_SIT, top);
+        draw_countdown(gv.rec == 1u ? now - gv.rec_at : 0u, top);
         draw_msg(now, ui.flower < 2u ? 212 : 0, top);      /* away from the picked one */
         cv_blit(0, (uint32_t)top);
         input();

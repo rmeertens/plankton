@@ -15,6 +15,8 @@
 
 enum { BEE_NONE, BEE_FLY, BEE_ROAM, BEE_SIT, BEE_AWAY };       /* no bee; to a flower; about; on a flower; off and out */
 
+enum { BEES_OF = 32, BEES_LAST = 64, BEES_ALL };               /* sent off: a key's (+ the key), the last one out, all */
+
 typedef struct {
     uint8_t is;                          /* BEE_* */
     uint8_t key;                         /* the key it came from, 0 .. 26 */
@@ -28,7 +30,7 @@ typedef struct {
 } bee_t;
 
 typedef struct {
-    volatile uint8_t key[16];            /* keys pressed, a ring */
+    volatile uint8_t key[16];            /* a ring: keys pressed, 0 .. 26, and bees sent off, BEES_* */
     volatile uint32_t w;                 /* how many so far */
 } garden_ctl_t;
 
@@ -58,5 +60,5 @@ uint32_t garden_bees(void);                                            /* in the
 void garden_home(void);
 void garden_ping(uint32_t f);                          /* a flower's own note, as it is picked or changed */
 void garden_grow(uint32_t frames);
-void garden_keys(float now, int here);                 /* the keys since the last call: tones, and bees */
+void garden_keys(float now, int here);                 /* the keys since the last call: tones, and bees, or bees sent off */
 void garden_step(uint32_t step);                       /* a sixteenth begins */
