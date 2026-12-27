@@ -9,7 +9,8 @@ wait 100
 expect world 5
 expect cars 0
 expect bars 1
-# an empty road: the metronome, once a beat (100 bpm: 600 ms), and a frog that goes straight up
+# an empty road: the metronome, once a beat (100 bpm: 600 ms), and a frog that goes straight up,
+# from the bottom to the top in a bar: a lane a beat
 wav road_empty.wav
 wait 2400
 expect clicks >3
@@ -18,6 +19,21 @@ expect squashed 0
 expect dodges 0
 shot road_empty.png
 wavstop
+tap HOME
+wait 300
+expect frogbar 0
+expect froglane 0
+wait 600
+expect froglane 1
+wait 600
+expect froglane 2
+shot road_mid.png
+wait 600
+expect frogbar 0
+expect froglane 3
+wait 600
+expect frogbar 1
+expect froglane 0
 # a kick on the one, by hand: SEL puts the picked drum's car on the picked place. It comes round once a bar, and the metronome stops
 tap SEL
 wait 50
@@ -26,29 +42,44 @@ expect carsat0 1
 wait 9600
 expect drumhits0 >3
 expect drumhits0 <6
-expect clicks <7
-# the frog goes round it: one crossing in four
+expect clicks <12
+# the frog goes round it on every crossing
 expect squashed 0
-expect dodges 4
+expect dodges 16
 shot road_kick.png
 # K3 the metronome: when empty, on, off
 turn K3 1
 wait 2400
 expect click 1
-expect clicks >7
+expect clicks >12
 turn K3 -1
-# SELECT goes to another place, and round; SEL again takes the car away
+# GLO and SELECT go to another place, and round; SEL again takes the car away
+press GLO
 turn SELECT 4
+release GLO
 tap SEL
 wait 50
 expect carsat4 1
 tap SEL
 wait 50
 expect carsat4 0
+press GLO
 turn SELECT -5
 wait 50
 expect cursor 15
 turn SELECT 1
+release GLO
+# SELECT alone picks the drum, round again
+turn SELECT -1
+wait 50
+expect drum 7
+turn SELECT 4
+wait 50
+expect drum 3
+turn SELECT -3
+wait 50
+expect drum 0
+expect cursor 0
 # a key plays its drum at once, and puts it on the nearest sixteenth: once, not twice. From HOME a beat is 600 ms
 tap HOME
 wait 580
@@ -63,15 +94,37 @@ expect drumhits1 1
 wait 2000
 expect drumhits1 2
 shot road_snare.png
-# with REC off a key just plays
-expect rec 1
-tap REC
-tapkey 6
+# REC takes the picked drum's cars away as it is let go; SEQ brings them back
+press REC
+wait 100
+expect cars 2
+release REC
+wait 100
+expect cars 1
+expect carsat4 0
+expect carsat0 1
+tap SEQ
+wait 50
+expect cars 2
+# with a key while REC is held, that drum's instead: without playing it, and the picked one before stays
+turn SELECT 2
 wait 50
 expect drum 3
-expect drumhits3 1
+press REC
+wait 50
+tapkey 0
+wait 50
+expect cars 1
+expect carsat0 0
+expect carsat4 2
+release REC
+wait 100
+expect cars 1
+expect drum 0
+tap SEQ
+wait 50
 expect cars 2
-tap REC
+turn SELECT 3
 # two bars: the second repeats the first. Then it can differ
 turn K4 1
 wait 50
@@ -79,7 +132,9 @@ expect bars 2
 expect cars 4
 expect carsat16 1
 expect carsat20 2
+press GLO
 turn SELECT 16
+release GLO
 tap SEL
 wait 50
 expect carsat16 9
@@ -135,9 +190,13 @@ expect swing 2
 expect bpm 110
 # a beat made up by itself, in each kit
 wav road_beat.wav
+# (one on its way as the cars come is let off)
+tap HOME
+wait 700
 tap ARP
 wait 50
 expect cars >8
+expect flat 0
 wait 4400
 shot road_shuffle.png
 turn PRESET 1
@@ -147,13 +206,91 @@ wait 4400
 shot road_shuffle2.png
 wavstop
 expect squashed 0
+# hats on all the sixteenths: it finds the gaps
+press GLO
+tap ARP
+turn SELECT -30
+release GLO
+tap PLAY
+tapkey 6
+tap SEL
+press GLO
+turn SELECT 1
+release GLO
+tap SEL
+press GLO
+turn SELECT 1
+release GLO
+tap SEL
+press GLO
+turn SELECT 1
+release GLO
+tap SEL
+press GLO
+turn SELECT 1
+release GLO
+tap SEL
+press GLO
+turn SELECT 1
+release GLO
+tap SEL
+press GLO
+turn SELECT 1
+release GLO
+tap SEL
+press GLO
+turn SELECT 1
+release GLO
+tap SEL
+press GLO
+turn SELECT 1
+release GLO
+tap SEL
+press GLO
+turn SELECT 1
+release GLO
+tap SEL
+press GLO
+turn SELECT 1
+release GLO
+tap SEL
+press GLO
+turn SELECT 1
+release GLO
+tap SEL
+press GLO
+turn SELECT 1
+release GLO
+tap SEL
+press GLO
+turn SELECT 1
+release GLO
+tap SEL
+press GLO
+turn SELECT 1
+release GLO
+tap SEL
+press GLO
+turn SELECT 1
+release GLO
+tap SEL
+press GLO
+turn SELECT 1
+release GLO
+tap PLAY
+wait 50
+expect cars 16
+expect squashed 0
+tap HOME
+wait 900
+shot road_hats.png
 # all the drums at once: a jam. Then none
 press GLO
 tap ARP
 release GLO
 wait 50
 expect cars 0
-turn SELECT -30
+expect cursor 2
 tap HOME
 tap PLAY
 wait 100
@@ -161,7 +298,6 @@ expect running 0
 tapkey 0
 wait 60
 expect cars 0
-expect cursor 2
 tap SEL
 tapkey 2
 wait 60
@@ -194,9 +330,119 @@ wait 300
 shot road_jam.png
 wait 2000
 expect squashed 0
-# with the same in that lane on every beat there is no way through, and the frog is run over; its next one sets off all the same
-turn SELECT 4
+# with the same on the whole beat there is no way through, and the frog is run over; the next one sets off all the same
 tap PLAY
+press GLO
+turn SELECT 1
+release GLO
+tapkey 0
+wait 30
+tap SEL
+wait 30
+tapkey 2
+wait 30
+tap SEL
+wait 30
+tapkey 4
+wait 30
+tap SEL
+wait 30
+tapkey 6
+wait 30
+tap SEL
+wait 30
+tapkey 7
+wait 30
+tap SEL
+wait 30
+tapkey 9
+wait 30
+tap SEL
+wait 30
+tapkey 11
+wait 30
+tap SEL
+wait 30
+tapkey 12
+wait 30
+tap SEL
+wait 30
+expect carsat3 255
+press GLO
+turn SELECT 1
+release GLO
+tapkey 0
+wait 30
+tap SEL
+wait 30
+tapkey 2
+wait 30
+tap SEL
+wait 30
+tapkey 4
+wait 30
+tap SEL
+wait 30
+tapkey 6
+wait 30
+tap SEL
+wait 30
+tapkey 7
+wait 30
+tap SEL
+wait 30
+tapkey 9
+wait 30
+tap SEL
+wait 30
+tapkey 11
+wait 30
+tap SEL
+wait 30
+tapkey 12
+wait 30
+tap SEL
+wait 30
+expect carsat4 255
+press GLO
+turn SELECT 1
+release GLO
+tapkey 0
+wait 30
+tap SEL
+wait 30
+tapkey 2
+wait 30
+tap SEL
+wait 30
+tapkey 4
+wait 30
+tap SEL
+wait 30
+tapkey 6
+wait 30
+tap SEL
+wait 30
+tapkey 7
+wait 30
+tap SEL
+wait 30
+tapkey 9
+wait 30
+tap SEL
+wait 30
+tapkey 11
+wait 30
+tap SEL
+wait 30
+tapkey 12
+wait 30
+tap SEL
+wait 30
+expect carsat5 255
+press GLO
+turn SELECT 1
+release GLO
 tapkey 0
 wait 30
 tap SEL
@@ -230,7 +476,9 @@ wait 30
 tap SEL
 wait 30
 expect carsat6 255
-turn SELECT 4
+press GLO
+turn SELECT 1
+release GLO
 tapkey 0
 wait 30
 tap SEL
@@ -263,48 +511,14 @@ tapkey 12
 wait 30
 tap SEL
 wait 30
-expect carsat10 255
-turn SELECT 4
-tapkey 0
-wait 30
-tap SEL
-wait 30
-tapkey 2
-wait 30
-tap SEL
-wait 30
-tapkey 4
-wait 30
-tap SEL
-wait 30
-tapkey 6
-wait 30
-tap SEL
-wait 30
-tapkey 7
-wait 30
-tap SEL
-wait 30
-tapkey 9
-wait 30
-tap SEL
-wait 30
-tapkey 11
-wait 30
-tap SEL
-wait 30
-tapkey 12
-wait 30
-tap SEL
-wait 30
-expect carsat14 255
+expect carsat7 255
 expect squashed 16
-expect cars 32
 tap HOME
 tap PLAY
-wait 450
+wait 900
 shot road_flat.png
-wait 1000
+wait 1400
+shot road_next.png
 # kept
 tap SAVE
 wait 50

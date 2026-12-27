@@ -9,7 +9,7 @@ A firmware for the M-VAVE FM-1 synth, inspired by Electroplankton. The **ENV** b
 - **ArpegiRacer:** a bird, a runner, a car, a boat and a mole play one chord as five arpeggios.
 - **FlowerGrow:** every key plays a soft tone that flies off as a bee. It lands on four water lilies, seen from
   above, which answer with tones of their own.
-- **Frogbeat:** a drum machine. A frog crosses the road once a beat, to a metronome while the road is empty. Every
+- **Frogbeat:** a drum machine. A frog crosses the road once a bar, a lane a beat, to a metronome while the road is empty. Every
   drum you play becomes a car that comes by again at that place in the loop, and the frog finds its way between them.
 
 ![The six worlds: arrows, leaves, birds, ArpegiRacer, FlowerGrow and Frogbeat](docs/worlds.png)
@@ -38,7 +38,7 @@ Then open <http://localhost:8300/play/> to play it, or <http://localhost:8300/> 
 | Control | Leaves | Arrows | Birds | ArpegiRacer | FlowerGrow | Frogbeat |
 | --- | --- | --- | --- | --- | --- | --- |
 | Keys | White keys F G A B C D pick a leaf, bottom left to top right, and play it | The 25 keys from the left pick a cell, bottom left to top right, play it, and turn its arrow 45 degrees | White keys F G A B C D shoot birds 1 to 6; an octave higher they switch that bird on or off | One key: the scale's chord on it. Several held together: just those notes. Either ends the tour | Each plays a soft tone that turns into a bee, eight at most. Every key is put in the scale | The lower eight white keys play kick, snare, clap, hat, open hat, tom, bell and shaker, and put a car where you play them. The upper eight, in the same order, take that drum's cars away |
-| SELECT | Turns the leaf, 5 degrees a click | Turns the arrow, 45 degrees a click, both ways | Picks one of the six birds | Picks the racer: bird, runner, car, boat or mole | Picks one of the four water lilies | Moves the white frame through the loop |
+| SELECT | Turns the leaf, 5 degrees a click | Turns the arrow, 45 degrees a click, both ways | Picks one of the six birds | Picks the racer: bird, runner, car, boat or mole | Picks one of the four water lilies | Picks the drum (with GLO held: moves the white frame through the loop) |
 | KNOB1 | The leaf's length, and its note: longer is lower | Speed of the whale | The picked bird's angle, and its note: steeper is higher | The picked racer's instrument, one of nine | The picked flower's size, and its note: bigger is lower | The picked drum's pitch |
 | KNOB2 | The launcher's angle | Speed of the jellyfish | Its volume | Its loudness; at zero it stands still | How far it is open: further is louder, and draws more bees. Closed, bees only knock on it, and one inside sleeps | Its loudness |
 | KNOB3 | The launcher's speed | Speed of the turtle | Its speed, and how intense its drone is (with GLO held: how long all flights take) | Its pattern: up, down, up and down, skip, random | Its petals, 3 to 8: the tones a bee gets out of it | The metronome: when the road is empty, on, off |
@@ -46,10 +46,10 @@ Then open <http://localhost:8300/play/> to play it, or <http://localhost:8300/> 
 | ALGORITHM | Key (with GLO held: tempo) | Tempo (with GLO held: key) | Key (with GLO held: tempo) | Tempo (with GLO held: key) | Key (with GLO held: tempo) | Tempo (with GLO held: swing) |
 | PRESETS | Scale | Scale | Scale | Scale | Scale | Drum kit: studio, electro, jungle |
 | SEL | Sound: whale, jellyfish, turtle or shrimp |  | The picked bird's drone: hum, reed, organ, glass, growl or choir | The next racer | Opens or closes the picked flower | Puts the picked drum in the white frame, or takes it out |
-| ARP / SEQ | Shuffle the leaves / swap back | Shuffle the arrows / swap back | Shuffle angles and speeds / swap back | The picked racer's octaves, 1 to 3 / the tour of four chords on or off | Shuffle the flowers / swap back | Make up a beat / swap back (ARP with GLO held clears the road) |
+| ARP / SEQ | Shuffle the leaves / swap back | Shuffle the arrows / swap back | Shuffle angles and speeds / swap back | The picked racer's octaves, 1 to 3 / the tour of four chords on or off | Shuffle the flowers / swap back | Make up a beat / bring back what was there, or what was taken away (ARP with GLO held clears the road) |
 | PLAY / HOME | Start or stop / back to the start | the same | the same | the same | the same; HOME also clears the bees | the same |
 | OCT- / OCT+ | Octave | the same | the same | the same | the same | A shorter or longer loop |
-| REC |  |  |  |  |  | Keys make cars, or just play |
+| REC |  |  |  |  |  | Takes the picked drum's cars away. Held with a drum's key: that drum's |
 | SAVE | Keeps all the worlds | the same | the same | the same | the same | the same |
 
 The keys and knobs are ignored for about the first second after switching on.

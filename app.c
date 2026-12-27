@@ -27,11 +27,12 @@
  *   SELECT           pick a flower                   SEL         open it, close it
  *   K1 .. K4         its size, and with it its note; how far it is open; its petals: the tones a bee gets; its kind and sound
  *   ALGORITHM        key (with GLO held: tempo)      PRESET      scale
- * The road (Frogbeat, road_view.h): a drum machine. A frog crosses the road in a beat, and each drum in the loop is a car
+ * The road (Frogbeat, road_view.h): a drum machine. A frog crosses the road in a bar, and each drum in the loop is a car
  *   white keys       the lower eight play the drums and put a car where they are played; the upper eight take that drum's cars away
- *   SELECT           a place in the loop             SEL         the picked drum's car there, on or off
+ *   SELECT           pick a drum (with GLO held: a place in the loop)      SEL   the picked drum's car there, on or off
+ *   REC              takes the picked drum's cars away; held with a drum's key, that drum's
  *   K1 .. K4         the picked drum's pitch, its loudness; the metronome; 1, 2 or 4 bars (OCT- / OCT+ too)
- *   REC              keys make cars, or just play    GLO + ARP   all the cars away
+ *   GLO + ARP        all the cars away
  *   ALGORITHM        tempo (with GLO held: swing)    PRESET      the drum kit
  * All:
  *   PLAY  start / stop     HOME  back to the start (no fish, no birds, no bees, a whole castle)     OCT- / OCT+  octave
@@ -456,6 +457,7 @@ static int road_shuffled(void);
 static void road_key(uint32_t k);
 static int road_button(uint32_t b);
 static int road_knob(uint32_t k, int32_t e);
+static void road_rec_held(uint32_t btn);
 static void road_leds(uint32_t *lit, uint32_t *mid);
 static int road_rec(void);
 
@@ -625,6 +627,8 @@ static void input(void)
     for (k = 0; road && k < NKEYS; k++)
         if (down >> k & 1u)
             road_key(k);
+    if (road)
+        road_rec_held(btn);
     for (k = 0; plot && k < NKEYS; k++)
         if (down >> k & 1u)
             garden_key(k);
