@@ -320,6 +320,7 @@ static void birds_moved(uint32_t now)                      /* what the picture r
         bv.was_on = (uint8_t)((bv.was_on & ~(1u << i)) | (birds.bird[i].on ? 1u << i : 0u));
 }
 
+#define NAIM 40                          /* dots at most, to show the way */
 static void draw_birds(void)
 {
     uint32_t now = plat_ms(), i, k, strip, dots = 0, c, r;

@@ -1,6 +1,7 @@
 # SPDX-License-Identifier: MPL-2.0
 """What the web page says about each world, in the order ENV goes through them. For each world:
-  id, name, kind    kind is the few words under the name in the picker
+  id                its address: https://plankton.meertens.dev/<id>/
+  name, kind        kind is the few words under the name in the picker
   what              one or two sentences: what you see and hear
   steps             "Try this": what to do first, with the mouse, on the large screen or the buttons under it
   quick             those buttons: (label, control, value). A control of the panel by its label; value is None to press a
@@ -23,7 +24,7 @@ TEMPO_KEY = ("ALGORITHM", "Tempo. With GLO held: key")
 
 WORLDS = [
     dict(
-        id="arrows", name="Arrows", kind="Plankton on a grid",
+        id="sealive", name="SeaLive", kind="Plankton on a grid",
         what="Four plankton follow the arrows, each at its own speed and with its own sound. Every cell is a note, low at "
              "the bottom and high at the top.",
         steps=["Click a cell to turn its arrow, and watch the plankton take a new way.",
@@ -39,23 +40,6 @@ WORLDS = [
             ("KNOB4", "Speed of the shrimp, a glass pluck"),
             ("ARP", "Shuffles the arrows"), ("SEQ", "Swaps back to the arrows from before"),
             TEMPO_KEY, SCALE, OCTAVE, HOME]),
-    dict(
-        id="leaves", name="Leaves", kind="Fish bounce off a tree",
-        what="A launcher shoots fish at a tree. Every bounce off a leaf plays its note and turns the leaf a bit redder, "
-             "until it slowly goes green again.",
-        steps=["Click a leaf to pick it and hear its note.",
-               "Turn it, so the fish bounce another way.",
-               "On the panel below, KNOB1 changes the leaf's length, and KNOB2 to KNOB4 aim and time the launcher."],
-        quick=[("Turn left", "SELECT", -1), ("Turn right", "SELECT", 1), ("Shuffle", "ARP", None)],
-        controls=[
-            ("Keys", "The white keys F G A B C D pick a leaf, bottom left to top right, and play it"),
-            ("SELECT", "Turns the leaf, 5 degrees a click"),
-            ("KNOB1", "The leaf's length, and its note: longer is lower"),
-            ("KNOB2", "The launcher's angle"), ("KNOB3", "The launcher's speed"),
-            ("KNOB4", "How often it launches: off, 1 bar, 1/2, 1/4, 1/16"),
-            ("SEL", "Sound: whale, jellyfish, turtle or shrimp"),
-            ("ARP", "Shuffles the leaves"), ("SEQ", "Swaps back to the leaves from before"),
-            KEY_TEMPO, SCALE, OCTAVE, HOME]),
     dict(
         id="birds", name="Birds", kind="Drones shot at a castle",
         what="Shoot birds at a castle. Each one drones while it flies: a steeper angle is a higher note, more speed a more "
@@ -76,7 +60,7 @@ WORLDS = [
             ("ARP", "Shuffles the angles and speeds"), ("SEQ", "Swaps back to those from before"),
             KEY_TEMPO, SCALE, OCTAVE, HOME]),
     dict(
-        id="racer", name="ArpegiRacer", kind="Five racing arpeggios",
+        id="arpegiracer", name="ArpegiRacer", kind="Five racing arpeggios",
         what="A bird, a runner, a car, a boat and a mole play the same chord as five arpeggios, each at its own speed. Every "
              "star, step, post, wave crest and gem is a note.",
         steps=["They all start standing still. Press Faster to set the mole off.",
@@ -94,7 +78,7 @@ WORLDS = [
             ("ARP", "The picked racer's octaves, 1 to 3"), ("SEQ", "The tour of four chords, on or off"),
             TEMPO_KEY, SCALE, OCTAVE, HOME]),
     dict(
-        id="flowers", name="FlowerGrow", kind="Bees on water lilies",
+        id="flowergrow", name="FlowerGrow", kind="Bees on water lilies",
         what="Every key plays a soft tone that flies off as a bee. It lands on one of four water lilies, which answers with "
              "tones of its own.",
         steps=["Click the water to let a bee out: further right is a higher tone.",

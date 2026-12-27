@@ -3,7 +3,6 @@ wait 600
 tap ENV
 tap ENV
 tap ENV
-tap ENV
 wait 100
 expect world 4
 expect flower 0

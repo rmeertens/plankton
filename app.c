@@ -1,15 +1,10 @@
 /* SPDX-License-Identifier: MPL-2.0 */
 /* VavePlankton's controls and screen. The engine (dsp/engine.c) keeps time and makes the sound.
- *   ENV   the next world: the arrows, the leaves, the birds, the race, the garden, the road
+ *   ENV   the next world: the arrows (SeaLive), the birds, the race, the garden, the road
  * The arrows:
  *   keys F3 .. F5    pick one of the 25 cells, bottom left to top right, hear it, and turn its arrow by 45 degrees
  *   SELECT           turn that arrow, both ways      K1 .. K4    each plankton's speed, or off
  *   ALGORITHM        tempo (with GLO held: key)      PRESET      scale
- * The leaves:
- *   white keys       pick a leaf, and hear it: F G A B C D are the six from bottom left to top right
- *   SELECT           turn that leaf                  K1          its length, and with it its note
- *   K2  K3  K4       the launcher's angle, its speed, and how often it launches
- *   ALGORITHM        key (with GLO held: tempo)      PRESET      scale          SEL  the instrument
  * The birds:
  *   white keys       the lower octave's F G A B C D shoot bird 1 .. 6, the upper octave's switch it on (it fires by itself) and off
  *   SELECT           pick a bird                     SEL         its drone's sound
@@ -36,8 +31,8 @@
  *   GLO + ARP        all the cars away
  *   ALGORITHM        tempo (with GLO held: swing)    PRESET      the drum kit
  * All:
- *   PLAY  start / stop     HOME  back to the start (no fish, no birds, no bees, a whole castle)     OCT- / OCT+  octave
- *   ARP   shuffle the arrows, the leaves, the birds' ways, the flowers or the beat     SEQ  undo the shuffle (again: redo)     SAVE  keep it all */
+ *   PLAY  start / stop     HOME  back to the start (no birds, no bees, a whole castle)     OCT- / OCT+  octave
+ *   ARP   shuffle the arrows, the birds' ways, the flowers or the beat     SEQ  undo the shuffle (again: redo)     SAVE  keep it all */
 #include "fastmath.h"
 #include "dsp/engine.h"
 #include "dsp/birds.h"
@@ -45,7 +40,7 @@
 #include "dsp/frog.h"
 
 #define SONG_MAGIC 0x504C4B33u           /* "PLK3" */
-#define SONG_MAGIC_V2 0x504C4B32u        /* the arrows and the leaves (SONG_V2) */
+#define SONG_MAGIC_V2 0x504C4B32u        /* the arrows and the leaves, a world that is gone (SONG_V2) */
 #define SONG_MAGIC_V1 0x504C4B31u        /* the arrows alone (SONG_V1) */
 typedef struct {
     uint32_t magic;
@@ -70,15 +65,10 @@ static struct {
     uint8_t other[NCELLS];               /* the arrows before the last shuffle */
     uint8_t has_other, dirty;
     uint8_t bird;                        /* the bird being edited */
-    uint8_t leaf;                        /* the leaf being edited */
-    uint8_t leaf_flash[NLEAVES];
-    float leaf_heat[NLEAVES];            /* 0 green .. 1 red: each fish adds some, and it fades */
-    uint8_t leaf_other[2 * NLEAVES + 1], has_leaf_other;   /* the leaves before the last shuffle: angles, lengths */
     uint8_t racer;                       /* the racer being edited */
     uint8_t race_flash[NRACERS];
     uint8_t flower;                      /* the flower being edited */
     uint8_t drum;                        /* the drum being edited */
-    uint32_t aim_until;                  /* the next fish's way is shown until then */
     uint32_t drawn_at, seed;
 } ui;
 
@@ -107,9 +97,6 @@ static int song_ok(const song_t *s)
     for (i = 0; i < NSPRITES; i++)
         if (s->speed[i] >= NSPEEDS)
             return 0;
-    for (i = 0; i < NLEAVES; i++)
-        if (s->leaf_ang[i] >= ANGLES || s->leaf_len[i] < 1u || s->leaf_len[i] > LEN_MAX)
-            return 0;
     for (i = 0; i < NRACERS; i++)
         if (s->racer[i].speed >= NRSPEEDS || s->racer[i].pat >= NPATS || s->racer[i].oct < 1u || s->racer[i].oct > RACE_OCT ||
             s->racer[i].sound >= NINST || s->racer[i].loud > LOUD_MAX)
@@ -119,8 +106,7 @@ static int song_ok(const song_t *s)
             return 0;
     if (s->race_n < 1u || s->race_n > RACE_KEYS || s->race_tour > 1u)
         return 0;
-    if (s->key > 11u || s->world >= NWORLDS || s->aim < AIM_MIN || s->aim > AIM_MAX || s->push < 1u || s->push > PUSH_MAX ||
-        s->rate >= NSPEEDS || s->sound >= NSPRITES)
+    if (s->key > 11u || s->world >= NWORLDS)
         return 0;
     if (!birds_ok(s) || !garden_ok(s) || !frog_ok(s))
         return 0;
@@ -157,7 +143,7 @@ void app_init(void)
                 t.racer[RACE_RUNNER + i].oct = t.race_was[2][i];
             }
         }
-        if (t.world >= NWORLDS)
+        if (t.world >= NWORLDS || t.world == WORLD_WAS_LEAVES)
             t.world = WORLD_ARROWS;      /* a world this version lacks: the rest is still good */
         if (song_ok(&t))
             song = t;
@@ -260,62 +246,6 @@ static void swap_arrows(void)
         uint8_t a = song.arrow[i];
         song.arrow[i] = ui.other[i];
         ui.other[i] = a;
-    }
-}
-
-/* new leaves: of a few random trees, the one where the next fish plays the most, and on the most leaves */
-static void shuffle_leaves(void)
-{
-    song_t t = song;
-    uint32_t i, tries, most = 0;
-    ui.seed ^= plat_ms() * 2654435761u + 1u;
-    if (!ui.seed)
-        ui.seed = 1;
-    for (i = 0; i < NLEAVES; i++) {
-        ui.leaf_other[i] = song.leaf_ang[i];
-        ui.leaf_other[NLEAVES + i] = song.leaf_len[i];
-    }
-    for (tries = 0; tries < 16u; tries++) {
-        leaf_t l[NLEAVES];
-        fish_t f;
-        float hit;
-        uint32_t n = 0, seen = 0;
-        for (i = 0; i < NLEAVES; i++) {
-            uint32_t a = 6u + (rnd() >> 9) % 14u;
-            t.leaf_ang[i] = (uint8_t)(i & 1u ? a : ANGLES - a);
-            t.leaf_len[i] = (uint8_t)(2u + (rnd() >> 9) % 7u);
-            eng_leaf(&t, i, &l[i]);
-        }
-        eng_launch(&t, &f);
-        while (f.on == 1u && f.age < 5000u) {
-            int k = eng_fly(&f, l, &hit);
-            if (k >= 0) {
-                n++;
-                if (!(seen >> k & 1u))
-                    n += 4u;
-                seen |= 1u << k;
-            }
-        }
-        if (!tries || n > most) {
-            most = n;
-            for (i = 0; i < NLEAVES; i++) {
-                song.leaf_ang[i] = t.leaf_ang[i];
-                song.leaf_len[i] = t.leaf_len[i];
-            }
-        }
-    }
-    ui.has_leaf_other = 1;
-}
-
-static void swap_leaves(void)
-{
-    uint32_t i;
-    for (i = 0; i < NLEAVES; i++) {
-        uint8_t a = song.leaf_ang[i], b = song.leaf_len[i];
-        song.leaf_ang[i] = ui.leaf_other[i];
-        song.leaf_len[i] = ui.leaf_other[NLEAVES + i];
-        ui.leaf_other[i] = a;
-        ui.leaf_other[NLEAVES + i] = b;
     }
 }
 
@@ -466,13 +396,15 @@ static int road_rec(void);
 static void button(uint32_t b)
 {
     int32_t o;
-    static const char *const WORLD_NAME[NWORLDS] = {"ARROWS", "LEAVES", "BIRDS", "ARPEGIRACER", "FLOWERGROW", "FROGBEAT"};
-    int leaves = song.world == WORLD_LEAVES, flock = song.world == WORLD_BIRDS, plot = song.world == WORLD_GARDEN, road = song.world == WORLD_ROAD;
+    static const char *const WORLD_NAME[NWORLDS] = {"SEALIVE", "", "BIRDS", "ARPEGIRACER", "FLOWERGROW", "FROGBEAT"};
+    int flock = song.world == WORLD_BIRDS, plot = song.world == WORLD_GARDEN, road = song.world == WORLD_ROAD;
     if ((song.world == WORLD_RACE && race_button(b)) || (road && road_button(b)))
         return;
     switch (b) {
     case B_ENV:
         song.world = (uint8_t)((song.world + 1u) % NWORLDS);
+        if (song.world == WORLD_WAS_LEAVES)
+            song.world++;
         app_say(WORLD_NAME[song.world], "");
         break;
     case B_SEL:
@@ -480,11 +412,6 @@ static void button(uint32_t b)
             garden_toggle();
         } else if (flock) {
             bird_sound();
-        } else if (leaves) {
-            song.sound = (uint8_t)((song.sound + 1u) % NSPRITES);
-            ui.dirty = 1;
-            ctl.preview = ((ctl.preview >> 8) + 1u) << 8 | ui.leaf;
-            app_say("SOUND", SPRITE_NAME[song.sound]);
         }
         break;
     case B_PLAY:
@@ -502,23 +429,19 @@ static void button(uint32_t b)
             shuffle_garden();
         else if (flock)
             shuffle_birds();
-        else if (leaves)
-            shuffle_leaves();
         else
             shuffle();
         ui.dirty = 1;
         app_say("SHUFFLE", "");
         break;
     case B_SEQ:
-        if (road ? road_shuffled() : plot ? garden_shuffled() : flock ? birds_shuffled() : leaves ? ui.has_leaf_other : ui.has_other) {
+        if (road ? road_shuffled() : plot ? garden_shuffled() : flock ? birds_shuffled() : ui.has_other) {
             if (road)
                 swap_road();
             else if (plot)
                 swap_garden();
             else if (flock)
                 swap_birds();
-            else if (leaves)
-                swap_leaves();
             else
                 swap_arrows();
             ui.dirty = 1;
@@ -541,46 +464,12 @@ static void button(uint32_t b)
     }
 }
 
-static void leaf_knob(uint32_t k, int32_t e)
-{
-    char t[12];
-    switch (k) {
-    case EN_SELECT:
-        song.leaf_ang[ui.leaf] = (uint8_t)(((int32_t)song.leaf_ang[ui.leaf] + e % ANGLES + ANGLES) % ANGLES);
-        int_text(song.leaf_ang[ui.leaf] * 5u, t);
-        app_say("LEAF ANGLE", t);
-        break;
-    case EN_K1:
-        song.leaf_len[ui.leaf] = (uint8_t)clamp(song.leaf_len[ui.leaf] + e, 1, LEN_MAX);
-        note_name(eng_leaf_note(&song, ui.leaf), t);
-        app_say("LEAF LENGTH", t);
-        ctl.preview = ((ctl.preview >> 8) + 1u) << 8 | ui.leaf;
-        break;
-    case EN_K2:
-        song.aim = (uint8_t)clamp(song.aim + e, AIM_MIN, AIM_MAX);
-        int_text(song.aim * 5u, t);
-        app_say("LAUNCH ANGLE", t);
-        ui.aim_until = plat_ms() + 1800u;
-        break;
-    case EN_K3:
-        song.push = (uint8_t)clamp(song.push + e, 1, PUSH_MAX);
-        int_text(song.push, t);
-        app_say("LAUNCH SPEED", t);
-        ui.aim_until = plat_ms() + 1800u;
-        break;
-    default:
-        song.rate = (uint8_t)clamp(song.rate + e, SPD_OFF, NSPEEDS - 1);
-        app_say("LAUNCH EVERY", SPEED_NAME[song.rate]);
-        break;
-    }
-}
-
 static void knob(uint32_t k, int32_t e)
 {
     static const char *const KEY_NAME[12] = {"C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"};
     char t[12];
     int32_t v;
-    int leaves = song.world == WORLD_LEAVES, flock = song.world == WORLD_BIRDS, plot = song.world == WORLD_GARDEN;
+    int flock = song.world == WORLD_BIRDS, plot = song.world == WORLD_GARDEN;
     if (flock && k == EN_SELECT) {       /* (picking changes nothing that is saved) */
         bird_pick(e);
         return;
@@ -588,15 +477,13 @@ static void knob(uint32_t k, int32_t e)
     if (song.world == WORLD_ROAD && road_knob(k, e))
         return;
     ui.dirty = 1;
-    if (k == EN_ALGO && (leaves || flock || plot) == !(plat_buttons() >> B_GLO & 1u)) {
+    if (k == EN_ALGO && (flock || plot) == !(plat_buttons() >> B_GLO & 1u)) {
         song.key = (uint8_t)((song.key + e % 12 + 12) % 12);
         app_say("KEY", KEY_NAME[song.key]);
     } else if (plot && k != EN_ALGO && k != EN_PRESET) {
         garden_knob(k, e);
     } else if (flock && k != EN_ALGO && k != EN_PRESET) {
         bird_knob(k, e);
-    } else if (leaves && k != EN_ALGO && k != EN_PRESET) {
-        leaf_knob(k, e);
     } else if (song.world == WORLD_RACE && k != EN_ALGO && k != EN_PRESET) {
         race_knob(k, e);
     } else if (k == EN_SELECT) {
@@ -616,15 +503,15 @@ static void knob(uint32_t k, int32_t e)
     }
 }
 
-/* the leaves' keys: from each F six white keys, F G A B C D */
-static const uint8_t KEY_LEAF[12] = {0, 255, 1, 255, 2, 255, 3, 4, 255, 5, 255, 255};
+/* the birds' keys: from each F six white keys, F G A B C D */
+static const uint8_t KEY_BIRD[12] = {0, 255, 1, 255, 2, 255, 3, 4, 255, 5, 255, 255};
 
 static void input(void)
 {
     uint32_t keys = plat_keys(), btn = plat_buttons(), down = keys & ~ui.keys, pressed = btn & ~ui.btn, k, lit = 0, mid = 0;
     int32_t e;
     char t[8];
-    int leaves = song.world == WORLD_LEAVES, flock = song.world == WORLD_BIRDS, race = song.world == WORLD_RACE, plot = song.world == WORLD_GARDEN;
+    int flock = song.world == WORLD_BIRDS, race = song.world == WORLD_RACE, plot = song.world == WORLD_GARDEN;
     int road = song.world == WORLD_ROAD;
     for (k = 0; road && k < NKEYS; k++)
         if (down >> k & 1u)
@@ -640,17 +527,10 @@ static void input(void)
             race_key(k, (keys & ~down) != 0u || (down & ((1u << k) - 1u)) != 0u);     /* (two at once: one chord) */
         }
     for (k = 0; !race && !plot && !road && k < NKEYS; k++)
-        if (down >> k & 1u && (leaves || flock ? KEY_LEAF[k % 12u] < NLEAVES : k < NCELLS)) {
+        if (down >> k & 1u && (flock ? KEY_BIRD[k % 12u] < NBIRDS : k < NCELLS)) {
             if (flock) {
                 if (k < 24u)
-                    bird_key(KEY_LEAF[k % 12u], k >= 12u);
-                continue;
-            }
-            if (leaves) {
-                ui.leaf = KEY_LEAF[k % 12u];
-                ctl.preview = ((ctl.preview >> 8) + 1u) << 8 | ui.leaf;
-                note_name(eng_leaf_note(&song, ui.leaf), t);
-                app_say("LEAF", t);
+                    bird_key(KEY_BIRD[k % 12u], k >= 12u);
                 continue;
             }
             ui.sel = k;
@@ -668,7 +548,6 @@ static void input(void)
             knob(k, e);
     ui.keys = keys;
     ui.btn = btn;
-    leaves = song.world == WORLD_LEAVES;
     flock = song.world == WORLD_BIRDS;
     race = song.world == WORLD_RACE;
     plot = song.world == WORLD_GARDEN;
@@ -685,7 +564,7 @@ static void input(void)
                 lit |= 1u << ((uint32_t)(play.race_note[k] - 53 + 60) % 12u + (k == RACE_CAR || k == RACE_MOLE ? 0u : 12u));
     }
     for (k = 0; !race && !plot && !road && k < NKEYS; k++) {
-        uint32_t l = KEY_LEAF[k % 12u];
+        uint32_t l = KEY_BIRD[k % 12u];
         if (flock) {                     /* below: bright in the air, dim the picked one; above: dim when on */
             if (l >= NBIRDS || k >= 24u)
                 continue;
@@ -693,9 +572,9 @@ static void input(void)
             mid |= (k < 12u ? l == ui.bird : song.bird_loop >> l & 1u ? 1u : 0u) << k;
             continue;
         }
-        if (leaves ? l < NLEAVES && ui.leaf_flash[l] > 120u : k < NCELLS && ui.flash[k] > 120u)
+        if (k < NCELLS && ui.flash[k] > 120u)
             lit |= 1u << k;
-        if (leaves ? l == ui.leaf : k == ui.sel)
+        if (k == ui.sel)
             mid |= 1u << k;
     }
     plat_glow(1);
@@ -852,7 +731,6 @@ static void draw_countdown(uint32_t held, int32_t top)
     cv_rect(62, y + 79, (int32_t)(116u * left / REC_ALL), 5, red);
 }
 
-#include "leaf_view.h"
 #include "racer_view.h"
 #include "birds_view.h"
 #include "garden_view.h"
@@ -929,7 +807,6 @@ void app_ui_init(void)
     for (i = 0; i < 64u; i++)
         water[i] = swap16(mix(RGB(8, 24, 140), RGB(60, 180, 255), i >> 1));
     make_shapes();
-    leaf_view_init();
     racer_view_init();
     birds_view_init();
     garden_view_init();
@@ -953,15 +830,13 @@ void app_frame(void)
         text_cat(t, n);
         text_cat(t, ". SCALE ");
         text_cat(t, SCALE_NAME[song.scale]);
-        text_cat(t, song.world == WORLD_LEAVES ? ". LEAVES" : song.world == WORLD_BIRDS ? ". BIRDS" : song.world == WORLD_RACE ? ". ARPEGIRACER" : song.world == WORLD_GARDEN ? ". FLOWERGROW" : song.world == WORLD_ROAD ? ". FROGBEAT" : ". ARROWS");
+        text_cat(t, song.world == WORLD_BIRDS ? ". BIRDS" : song.world == WORLD_RACE ? ". ARPEGIRACER" : song.world == WORLD_GARDEN ? ". FLOWERGROW" : song.world == WORLD_ROAD ? ". FROGBEAT" : ". SEALIVE");
         ann_say(t, 0, ANN_NOW);
     }
     ann_tick(now);
     if (now - ui.drawn_at >= 30u) {
         ui.drawn_at = now;
-        if (song.world == WORLD_LEAVES)
-            draw_leaves();
-        else if (song.world == WORLD_RACE)
+        if (song.world == WORLD_RACE)
             draw_race();
         else if (song.world == WORLD_BIRDS)
             draw_birds();
@@ -977,7 +852,6 @@ void app_frame(void)
 #ifdef PLAT_HOST
 int app_expect(const char *what, int *got)
 {
-    uint32_t i;
     if (!strcmp(what, "sel"))
         *got = (int)ui.sel;
     else if (!strcmp(what, "running"))
@@ -994,23 +868,6 @@ int app_expect(const char *what, int *got)
         *got = song.world;
     else if (!strcmp(what, "key"))
         *got = song.key;
-    else if (!strcmp(what, "leaf"))
-        *got = ui.leaf;
-    else if (!strcmp(what, "aim"))
-        *got = song.aim;
-    else if (!strcmp(what, "push"))
-        *got = song.push;
-    else if (!strcmp(what, "rate"))
-        *got = song.rate;
-    else if (!strcmp(what, "sound"))
-        *got = song.sound;
-    else if (!strcmp(what, "launched"))
-        *got = (int)play.launched;
-    else if (!strcmp(what, "bounced"))
-        for (*got = 0, i = 0; i < NLEAVES; i++)
-            *got += (int)play.leaf_hits[i];
-    else if (!strncmp(what, "leafheat", 8))      /* in percent */
-        *got = (int)(100.0f * ui.leaf_heat[atoi(what + 8) % NLEAVES]);
     else if (!strcmp(what, "racer"))
         *got = ui.racer;
     else if (!strcmp(what, "tour"))
@@ -1041,12 +898,6 @@ int app_expect(const char *what, int *got)
         *got = eng_race_note(&song, RACE_CAR, (uint32_t)atoi(what + 7));
     else if (!strncmp(what, "boatnote", 8))
         *got = eng_race_note(&song, RACE_BOAT, (uint32_t)atoi(what + 8));
-    else if (!strncmp(what, "leafnote", 8))
-        *got = eng_leaf_note(&song, (uint32_t)atoi(what + 8) % NLEAVES);
-    else if (!strncmp(what, "leafang", 7))
-        *got = song.leaf_ang[atoi(what + 7) % NLEAVES];
-    else if (!strncmp(what, "leaflen", 7))
-        *got = song.leaf_len[atoi(what + 7) % NLEAVES];
     else if (!strncmp(what, "arrow", 5))
         *got = song.arrow[atoi(what + 5) % NCELLS];
     else if (!strncmp(what, "speed", 5))

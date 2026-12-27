@@ -1,7 +1,6 @@
 # the birds: tools/build.py APP_DIR --host, then: build/host/plankton_host tests/birds.txt build/host
 wait 600
 tap ENV
-tap ENV
 wait 100
 expect world 2
 wav birds.wav

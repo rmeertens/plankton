@@ -20,7 +20,7 @@ static const uint8_t START[NSPRITES] = {0, 14, 6, 20};
 /* a 25-cell circuit: until an arrow is turned, every sprite visits every cell */
 static const uint8_t ARROWS[NCELLS] = {2, 2, 7, 2, 1, 4, 2, 0, 4, 6, 5, 6, 2, 2, 7, 3, 6, 6, 2, 1, 6, 3, 6, 6, 6};
 
-static const uint8_t LEAF_ANG[NLEAVES] = {58, 12, 62, 13, 62, 16}, LEAF_LEN[NLEAVES] = {7, 5, 4, 5, 2, 3};
+static const uint8_t WAS_LEAVES[16] = {58, 12, 62, 13, 62, 16, 7, 5, 4, 5, 2, 3, 6, 9, SPD_BAR, 2};      /* (what an older version takes as good) */
 
 static const racer_t RACERS[NRACERS] = {                /* they all start standing still: the player sets them off, one by one */
     {0, PAT_RANDOM, 1, 7, 7},                          /* the bird: a flute */
@@ -54,14 +54,8 @@ void eng_defaults(song_t *s)
     s->octave = 0;
     s->key = 0;
     s->world = WORLD_ARROWS;
-    for (i = 0; i < NLEAVES; i++) {
-        s->leaf_ang[i] = LEAF_ANG[i];
-        s->leaf_len[i] = LEAF_LEN[i];
-    }
-    s->aim = 6;
-    s->push = 9;
-    s->rate = SPD_BAR;
-    s->sound = 2;
+    for (i = 0; i < sizeof s->was_leaves; i++)
+        s->was_leaves[i] = WAS_LEAVES[i];
     for (i = 0; i < sizeof s->race_was; i++)
         s->race_was[i / 3u][i % 3u] = 0;
     for (i = 0; i < NRACERS; i++)
@@ -108,14 +102,6 @@ int32_t eng_snap(const song_t *s, int32_t note)
     for (d = sc[7] - 1u; d > 0u && sc[d] > pc; d--)
         ;
     return note - pc + sc[d];
-}
-
-/* each leaf two degrees above the one before; each step shorter, one degree up */
-int32_t eng_leaf_note(const song_t *s, uint32_t leaf)
-{
-    const uint8_t *sc = SCALE[s->scale % NSCALES];
-    uint32_t n = sc[7], d = 2u * leaf + (LEN_MAX - s->leaf_len[leaf]);
-    return 48 + key_shift(s) + 12 * (int32_t)(d / n) + sc[d % n] + 12 * s->octave;
 }
 
 uint32_t eng_loop_len(const song_t *s, uint32_t cell)
@@ -194,81 +180,6 @@ int32_t eng_race_note(const song_t *s, uint32_t racer, uint32_t i)
     return c[p % n] + 12 * (int32_t)(p / n) + RACE_BASE[racer] + 12 * s->octave;
 }
 
-/* ----------------------------------------------------------------- leaves --- */
-#define TICK_S ((float)FLY_TICK / SR)
-#define GRAVITY 150.0f                                 /* pixels a second, each second */
-#define KEEP 0.90f                                     /* of the speed into a leaf, what comes back */
-#define BOUNCE_MIN 62.0f                               /* a fish never lies down on a leaf */
-#define TIRED 24u                                      /* bounces */
-
-void eng_leaf(const song_t *s, uint32_t leaf, leaf_t *l)
-{
-    float turn = (float)s->leaf_ang[leaf] / ANGLES;
-    l->ux = fm_sin_turns(turn);
-    l->uy = -fm_sin_turns(turn + 0.25f);
-    l->x = leaf & 1u ? 159.0f : 149.0f;
-    l->y = 180.0f - 52.0f * (float)(leaf / 2u);
-    l->len = 22.0f + 6.0f * (float)s->leaf_len[leaf];
-}
-
-void eng_launch(const song_t *s, fish_t *f)
-{
-    float turn = (float)s->aim / ANGLES, ux = fm_sin_turns(turn), uy = -fm_sin_turns(turn + 0.25f);
-    float v = 90.0f + 11.0f * (float)s->push;
-    f->x = 26.0f + 44.0f * ux;
-    f->y = 218.0f + 44.0f * uy;
-    f->vx = v * ux;
-    f->vy = v * uy;
-    f->bounces = 0;
-    f->last = 255;
-    f->rest = 0;
-    f->age = 0;
-    f->on = 1;
-}
-
-int eng_fly(fish_t *f, const leaf_t *l, float *hit)
-{
-    uint32_t i;
-    int got = -1;
-    f->vy += GRAVITY * TICK_S;
-    f->x += f->vx * TICK_S;
-    f->y += f->vy * TICK_S;
-    if (f->rest)
-        f->rest--;
-    if (++f->age > 8000u)                              /* 11.6 s */
-        f->on = 2;
-    for (i = 0; i < NLEAVES && f->on == 1u; i++, l++) {
-        float px = f->x - l->x, py = f->y - l->y, a = fm_clampf(px * l->ux + py * l->uy, 0.0f, l->len), d2, d, nx, ny, vn, up;
-        px -= a * l->ux;                               /* from the leaf's nearest point to the fish */
-        py -= a * l->uy;
-        d2 = px * px + py * py;
-        if (d2 >= FISH_R * FISH_R || d2 < 1e-6f)
-            continue;
-        d = fm_sqrtf(d2);
-        nx = px / d;
-        ny = py / d;
-        f->x += nx * (FISH_R - d);
-        f->y += ny * (FISH_R - d);
-        vn = f->vx * nx + f->vy * ny;
-        if (vn >= 0.0f)                                /* on its way out already */
-            continue;
-        up = fm_maxf(-vn * KEEP, BOUNCE_MIN);
-        f->vx += (up - vn) * nx;
-        f->vy += (up - vn) * ny;
-        if (++f->bounces >= TIRED)
-            f->on = 2;
-        if (f->last != i || !f->rest) {
-            *hit = fm_clampf(-vn / 260.0f, 0.0f, 1.0f);
-            got = (int)i;
-        }
-        f->last = (uint8_t)i;
-        f->rest = 40;                                  /* 58 ms */
-    }
-    if (f->y > WATER_Y + 4.0f || f->x < -12.0f || f->x > 252.0f)
-        f->on = 0;
-    return got;
-}
-
 /* ----------------------------------------------------------------- voices --- */
 typedef struct {
     float inc, ph, mph;                                /* the note, in turns a sample; carrier and modulator phase */
@@ -298,10 +209,10 @@ static const struct { float ratio, index, level, atk, dec, idec, echo, verb; } I
     {2.0f, 0.22f, 0.24f, 0.040f, 0.85f, 0.50f, 0.20f, 0.60f},     /* the garden's keys: a breath of a tone */
 };
 static inst_t inst[NINST + 1];
-static voice_t voice[NSPRITES * NV];                   /* the arrows: NV for each sprite; the leaves: all for one;
+static voice_t voice[NSPRITES * NV];                   /* the arrows: NV for each sprite;
                                                         * the race: RACE_NV for each racer */
 #define RACE_NV (NSPRITES * NV / NRACERS)
-static uint8_t turn[NSPRITES], leaf_turn, race_turn[NRACERS];
+static uint8_t turn[NSPRITES], race_turn[NRACERS];
 
 static float decay_coef(float seconds) { return 1.0f - fm_expf(-1.0f / (seconds * SR)); }
 
@@ -340,13 +251,6 @@ static void trigger(uint32_t s, uint32_t cell, float vel)
     turn[s] = (uint8_t)((turn[s] + 1u) % NV);          /* (the column is the place in the stereo picture) */
     play.hits[cell]++;
     play.hit_by[cell] = (uint8_t)s;
-}
-
-static void leaf_sound(uint32_t leaf, float vel, float x)
-{
-    sound(&voice[leaf_turn], song.sound % NSPRITES, eng_leaf_note(&song, leaf), vel, fm_clampf(0.1f + x / 300.0f, 0.1f, 0.9f));
-    leaf_turn = (uint8_t)((leaf_turn + 1u) % (NSPRITES * NV));
-    play.leaf_hits[leaf]++;
 }
 
 static void race_sound(uint32_t r, int32_t note, float vel)
@@ -392,8 +296,7 @@ void eng_silence(void)
 static uint32_t step;                                  /* sixteenths since the start; in the race and on the road, ticks */
 static float step_pos;                                 /* samples into this one */
 static uint32_t seen_home, seen_preview, seen_world;
-static uint32_t fly_left;                              /* frames until the fishes' next tick */
-static leaf_t leaf[NLEAVES];
+static uint32_t fly_left;                              /* frames until the birds' next tick */
 static uint8_t fresh;                                  /* the first step plays the cells the sprites sit on */
 
 static void go_home(void)
@@ -403,8 +306,6 @@ static void go_home(void)
     step_pos = 0.0f;
     fresh = 1;
     fly_left = 0;
-    for (s = 0; s < NFISH; s++)
-        play.fish[s].on = 0;
     birds_home();
     garden_home();
     frog_home();
@@ -426,19 +327,6 @@ static void on_step(void)
             if (every && step % every == 0u)
                 race_sound(s, eng_race_note(&song, s, step / every), step % RACE_PPQ ? 0.72f : 1.0f);
         }
-        return;
-    }
-    if (song.world == WORLD_LEAVES) {
-        uint32_t every = SPEED_STEPS[song.rate % NSPEEDS], i;
-        fresh = 0;
-        if (!every || step % every)
-            return;
-        for (i = 0; i < NFISH; i++)                    /* (with all of them in the air, it waits for the next turn) */
-            if (!play.fish[i].on) {
-                eng_launch(&song, &play.fish[i]);
-                play.launched++;
-                break;
-            }
         return;
     }
     if (song.world == WORLD_BIRDS) {                   /* (they keep their own time) */
@@ -465,27 +353,6 @@ static void on_step(void)
         trigger(s, at, step % 4u ? 0.8f : 1.0f);
     }
     fresh = 0;
-}
-
-static void fly(void)
-{
-    uint32_t i;
-    for (i = 0; i < NFISH; i++) {
-        fish_t *f = &play.fish[i];
-        float hit = 0.0f;
-        int l;
-        if (!f->on)
-            continue;
-        l = eng_fly(f, leaf, &hit);
-        if (l >= 0) {
-            leaf_sound((uint32_t)l, 0.35f + 0.65f * hit, f->x);
-            play.leaf_struck[l]++;
-        }
-        if (!f->on && f->y > WATER_Y) {
-            play.splash_x = f->x;
-            play.splashes++;
-        }
-    }
 }
 
 void eng_init(void)
@@ -601,8 +468,6 @@ void eng_render(int32_t *lr, uint32_t n, uint32_t gain_q12)
         seen_preview = ctl.preview;
         if (song.world == WORLD_RACE)                  /* (a MIDI note, by the picked racer) */
             race_sound(ctl.racer % NRACERS, (int32_t)(seen_preview & 0x7Fu), 0.8f);
-        else if (song.world == WORLD_LEAVES)
-            leaf_sound((seen_preview & 0xFFu) % NLEAVES, 0.8f, 150.0f);
         else if (song.world == WORLD_ARROWS)
             trigger(2, (seen_preview & 0xFFu) % NCELLS, 0.9f);
         else if (song.world == WORLD_GARDEN)
@@ -618,9 +483,6 @@ void eng_render(int32_t *lr, uint32_t n, uint32_t gain_q12)
     if (song.world == WORLD_GARDEN)
         garden_grow(n);
     frog_keys(song.world == WORLD_ROAD);
-    if (song.world == WORLD_LEAVES)
-        for (s = 0; s < NLEAVES; s++)
-            eng_leaf(&song, s, &leaf[s]);
     while (n) {
         uint32_t m = n < BLK ? n : BLK;
         if (ctl.running) {
@@ -637,12 +499,9 @@ void eng_render(int32_t *lr, uint32_t n, uint32_t gain_q12)
             left = (uint32_t)(len - step_pos) + 1u;
             if (m > left)
                 m = left;
-            if (song.world != WORLD_ARROWS) {          /* (stopped, the fish and the birds hang still) */
+            if (song.world == WORLD_BIRDS) {           /* (stopped, they hang still) */
                 if (!fly_left) {
-                    if (song.world == WORLD_BIRDS)
-                        birds_tick();
-                    else
-                        fly();
+                    birds_tick();
                     fly_left = FLY_TICK;
                 }
                 if (m > fly_left)

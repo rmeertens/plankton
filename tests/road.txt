@@ -4,7 +4,6 @@ tap ENV
 tap ENV
 tap ENV
 tap ENV
-tap ENV
 wait 100
 expect world 5
 expect cars 0
