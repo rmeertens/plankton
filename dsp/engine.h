@@ -100,6 +100,10 @@ typedef struct {
     uint8_t frog_hit2[64];
     int8_t frog_tune2[8];
     uint8_t frog_loud2[8];
+    /* (and here one from before the black keys' eleven) */
+    uint8_t frog_hit3[64], frog_hit4[64];
+    int8_t frog_tune3[11];
+    uint8_t frog_loud3[11];
 } song_t;
 #define SONG_V1 offsetof(song_t, key)
 #define SONG_V2 offsetof(song_t, race_was)
