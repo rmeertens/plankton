@@ -71,7 +71,7 @@ int32_t birds_note(const song_t *s, uint32_t b) { return eng_degree(s, 36, (uint
 void birds_shoot(const song_t *s, uint32_t b, bird_t *f)
 {
     float turn = (float)s->bird_ang[b] / ANGLES, v = 22.0f + 2.6f * (float)s->bird_push[b];
-    /* (bird_ang counts up from flat, the leaves' launcher from upright) */
+    /* (bird_ang counts up from flat, a turn from upright) */
     f->x = BIRD_X0;
     f->y = BIRD_Y0;
     f->vx = v * fm_sin_turns(turn + 0.25f);

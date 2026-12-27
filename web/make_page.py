@@ -29,14 +29,14 @@ header nav { align-items: center; gap: 6px 20px; flex-wrap: wrap; }
 .main { display: inline-block; font: 700 1.05rem/1.2 "Barlow Semi Condensed", sans-serif; padding: .7em 1.3em; border-radius: 999px;
   border: 0; background: #ffe246; color: #06186e; text-decoration: none; cursor: pointer; }
 .main:focus-visible { outline-color: #f2f9ff; }
-.worlds { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 10px; margin: 0 0 20px; }
-.worlds button { display: block; padding: 0 0 9px; overflow: hidden; text-align: left; color: var(--ink); background: var(--card);
+.worlds { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 12px; margin: 0 0 20px; }
+.worlds a { display: block; padding: 0 0 9px; overflow: hidden; text-align: left; text-decoration: none; color: var(--ink); background: var(--card);
   border: 2px solid var(--rule); border-radius: 12px; cursor: pointer; font: 400 .85rem/1.25 "Barlow", sans-serif; }
-.worlds button > * { display: block; margin: 0 10px; }
+.worlds a > * { display: block; margin: 0 10px; }
 .worlds b { font: 700 1.1rem/1.2 "Barlow Semi Condensed", sans-serif; }
 .worlds small { font-size: inherit; color: var(--muted); }
-.worlds button[aria-pressed="true"] { border-color: var(--accent); background: #17399f; }
-.pic { background-image: url(worlds.png); background-size: 306.667% auto; image-rendering: pixelated; }
+.worlds a[aria-current] { border-color: var(--accent); background: #17399f; }
+.pic { background-image: url(worlds.png); background-size: 513.333% auto; image-rendering: pixelated; }
 .worlds .pic { margin: -25% 0 calc(8px - 25%); aspect-ratio: 1; clip-path: inset(25% 0); }      /* its middle half */
 .play { display: grid; grid-template-columns: minmax(0, 440px) minmax(0, 1fr); gap: 32px; align-items: start; margin-bottom: 40px; }
 .sea { position: relative; border-radius: 18px; overflow: hidden; }
@@ -69,8 +69,8 @@ header nav { align-items: center; gap: 6px 20px; flex-wrap: wrap; }
   header nav { margin-left: 0; }
   .worlds { gap: 8px; }
   .worlds small { display: none; }
-  .worlds button { padding-bottom: 7px; }
-  .worlds button > * { margin-inline: 8px; }
+  .worlds a { padding-bottom: 7px; }
+  .worlds a > * { margin-inline: 8px; }
   .worlds b { font-size: 1rem; }
   .does th { width: 6.6em; padding-right: 10px; }
   .get { grid-template-columns: minmax(0, 1fr); padding: 20px; }
@@ -80,23 +80,23 @@ header nav { align-items: center; gap: 6px 20px; flex-wrap: wrap; }
 """
 
 HEADER = """<h1>Plankton</h1>
-  <p>Six little musical worlds for the M-VAVE FM-1 synth. Play them here, or put them on your own.</p>
-  <nav aria-label="Site"><a href="#controls-h">Controls</a><a class="main" href="../">Install on your FM-1</a></nav>"""
+  <p>Five little musical worlds for the M-VAVE FM-1 synth. Play them here, or put them on your own.</p>
+  <nav aria-label="Site"><a href="#controls-h">Controls</a><a class="main" href="../install/">Install on your FM-1</a></nav>"""
 
 
 def picture(i):
-    """world i in docs/worlds.png: 3 by 2 squares of 480, 16 apart"""
-    return f"background-position: {i % 3 * 50}% {i // 3 * 100}%"
+    """world i in docs/worlds.png: a row of squares of 480, 16 apart"""
+    return f"background-position: {i * 100 / (len(WORLDS) - 1):g}% 0"
 
 
 def top():
     tiles = "".join(f"""
-  <button type="button" data-world="{i}" aria-pressed="{'false' if i else 'true'}"><span class="pic" style="{picture(i)}"></span>"""
-                    f"""<b>{html.escape(w["name"])}</b><small>{html.escape(w["kind"])}</small></button>""" for i, w in enumerate(WORLDS))
+  <a href="../{w["id"]}/" data-world="{i}"><span class="pic" style="{picture(i)}"></span>"""
+                    f"""<b>{html.escape(w["name"])}</b><small>{html.escape(w["kind"])}</small></a>""" for i, w in enumerate(WORLDS))
     return f"""<div class="worlds" id="worlds" role="group" aria-label="Pick a world">{tiles}
 </div>
 <section class="play">
-  <div class="sea pic" id="poster"><canvas id="sea" width="480" height="480" aria-label="The FM-1's screen, large. Click a cell, a leaf, a bird or a flower to pick it."></canvas>
+  <div class="sea pic" id="poster"><canvas id="sea" width="480" height="480" aria-label="The FM-1's screen, large. Click a cell, a bird or a flower to pick it."></canvas>
     <button type="button" class="main" id="dive">Start playing</button></div>
   <div class="how">
     <h2 id="w-name"></h2>
@@ -124,7 +124,7 @@ BOTTOM = """<section>
     <p>You need the FM-1, a USB cable that carries data, and a computer with Chrome or Edge. The install page takes you through it.</p>
     <p>Plankton has run in an FM-1 emulator, but not on a real FM-1 yet. It replaces M-VAVE's firmware.</p>
   </div>
-  <a class="main" href="../">Install on your FM-1</a>
+  <a class="main" href="../install/">Install on your FM-1</a>
 </section>
 """
 
@@ -140,11 +140,10 @@ SCRIPT = """
   function worldNow() {
     const at = (y) => g.getImageData(476, y, 1, 1).data, [r, gr, b, a] = at(2), [r0, g0, b0] = at(1);
     if (!a || r + gr + b < 30) return -1;
-    if (r0 > 220 && g0 > 190 && b0 < 110) return 5;                       // the road has a yellow line at the very top
-    if (r < 80 && b > 70 && gr > 60 && Math.abs(gr - b) < 45) return 4;   // the pond
-    if (gr > b) return 1;                                                 // the leaves' sky is green
-    if (r <= gr) return 0;                                                // the arrows' water blue
-    return r > 66 ? 3 : 2;                                                // the birds' sky is a deep purple, the race's a lighter one
+    if (r0 > 220 && g0 > 190 && b0 < 110) return 4;                       // Frogbeat's road has a yellow line at the very top
+    if (r < 80 && b > 70 && gr > 60 && Math.abs(gr - b) < 45) return 3;   // FlowerGrow's pond
+    if (r <= gr) return 0;                                                // SeaLive's water is blue
+    return r > 66 ? 2 : 1;                                                // the birds' sky is a deep purple, the race's a lighter one
   }
   function row(name, does) {
     const tr = document.createElement("tr"), th = document.createElement("th"), td = document.createElement("td");
@@ -152,12 +151,19 @@ SCRIPT = """
     tr.append(th, td);
     return tr;
   }
+  // each world has an address of its own, /frogbeat/ say, which follows the one that is shown (not in make_page.py's page by itself)
+  function address(w) {
+    if (!document.querySelector("base")) return;
+    history.replaceState(null, "", new URL(`../${w.id}/`, document.baseURI));
+    document.title = `${w.name} · Plankton for the FM-1`;
+  }
   function show(i) {
     if (i === shown) return;
-    shown = i;
     const w = WORLDS[i];
-    for (const b of $("worlds").children) b.setAttribute("aria-pressed", +b.dataset.world === i ? "true" : "false");
-    $("poster").style.backgroundPosition = `${i % 3 * 50}% ${Math.floor(i / 3) * 100}%`;
+    if (shown >= 0) address(w);
+    shown = i;
+    for (const b of $("worlds").children) if (+b.dataset.world === i) b.setAttribute("aria-current", "page"); else b.removeAttribute("aria-current");
+    $("poster").style.backgroundPosition = `${i * 100 / (WORLDS.length - 1)}% 0`;
     $("w-name").textContent = $("c-name").textContent = w.name;
     $("w-what").textContent = w.what;
     $("w-steps").replaceChildren(...w.steps.map((s) => { const li = document.createElement("li"); li.textContent = s; return li; }));
@@ -188,11 +194,17 @@ SCRIPT = """
     if (worldNow() >= 0) show(worldNow());
     ready(true);
   }
-  show(0);
+  const first = document.body.dataset.world;                              // (a world's own page: that one)
+  if (first !== undefined) wanted = +first;
+  show(Math.max(0, wanted));
   const paint = () => { g.imageSmoothingEnabled = false; g.drawImage(lcd, 0, 0, 480, 480); if (!going && !starting && worldNow() >= 0) show(worldNow()); };
   const small = drawScreen;
   drawScreen = (fb) => { small(fb); paint(); };
-  for (const b of $("worlds").children) b.addEventListener("click", () => goTo(+b.dataset.world));
+  for (const b of $("worlds").children) b.addEventListener("click", (e) => {
+    if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;         // (a link: into another tab)
+    e.preventDefault();
+    goTo(+b.dataset.world);
+  });
   // started from either button: the panel's, or the large one, which keeps the page where it is
   function started() {
     if (!node) return;
@@ -218,9 +230,8 @@ SCRIPT = """
   sea.addEventListener("click", (e) => {
     if (!node) return;
     const r = sea.getBoundingClientRect(), x = Math.min(4, Math.floor((e.clientX - r.left) / r.width * 5)), y = Math.min(4, Math.floor((e.clientY - r.top) / r.height * 5));
-    const [red, green, blue] = g.getImageData(476, 2, 1, 1).data;       // the leaves' sky is green, the arrows' water blue
+    const [red, green, blue] = g.getImageData(476, 2, 1, 1).data;
     const px = (e.clientX - r.left) / r.width * 240, py = (e.clientY - r.top) / r.height * 240;
-    const leaf = (py < 102 ? 4 : py < 154 ? 2 : 0) + (px > 154 ? 1 : 0);
     const [r0, g0, b0] = g.getImageData(476, 1, 1, 1).data;
     if (r0 > 220 && g0 > 190 && b0 < 110) {                               // the road has a yellow line at the very top: a drum
       holdDown("sea", "key", [0, 2, 4, 6, 7, 9, 11, 12, 14, 16, 18, 19, 21, 23, 24, 26][Math.max(0, Math.min(7, Math.floor(px / 30))) + (py < 102 ? 8 : 0)]);
@@ -243,7 +254,7 @@ SCRIPT = """
       letGo("sea");
       return;
     }
-    holdDown("sea", "key", green > blue ? white[leaf] : !purple ? (4 - y) * 5 + x
+    holdDown("sea", "key", !purple ? (4 - y) * 5 + x
       : race ? [0, 2, 4, 6, 7, 9, 11, 12, 14, 16][Math.max(0, Math.min(9, Math.floor(px / 24)))] : white[bird]);
     letGo("sea");
   });
@@ -261,7 +272,7 @@ shutil.rmtree(OUT, ignore_errors=True)
 OUT.mkdir(parents=True)
 s = (EMU / "index.html").read_text()
 s = once(s, "<title>PLANKTON in the browser</title>", """<title>Plankton for the FM-1</title>
-<meta name="claude:search" content="A playable test of Plankton, a firmware for the M-VAVE FM-1 synth, inspired by Luminaria in Electroplankton. Six worlds: glowing plankton swim over a 5 by 5 grid of arrows and play a note in each cell, and fish launched at a tree bounce off its leaves, each bounce a tone; birds shot at a castle drone as they fly; in ArpegiRacer a bird, a runner, a car, a boat and a mole play arpeggios at five speeds; in FlowerGrow, soft tones become bees that play four water lilies; in Frogbeat, a drum machine, the drums you play come by as cars and a frog crosses between them once a bar. Turn arrows and leaves, change key, scale and tempo. A music toy, sequencer and synth emulator.">""")
+<meta name="claude:search" content="A playable test of Plankton, a firmware for the M-VAVE FM-1 synth, inspired by Luminaria in Electroplankton. Five worlds: glowing plankton swim over a 5 by 5 grid of arrows and play a note in each cell; birds shot at a castle drone as they fly; in ArpegiRacer a bird, a runner, a car, a boat and a mole play arpeggios at five speeds; in FlowerGrow, soft tones become bees that play four water lilies; in Frogbeat, a drum machine, the drums you play come by as cars and a frog crosses between them once a bar. Turn arrows, change key, scale and tempo. A music toy, sequencer and synth emulator.">""")
 s = once(s, "../fonts/", "fonts/")
 s = once(s, "</head>", STYLE + "</head>")
 s = once(s, "<h1>PLANKTON</h1>", HEADER)

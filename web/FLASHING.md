@@ -11,9 +11,9 @@ V15 firmware with it.
 
 ## Install (Chrome or Edge)
 
-1. Unzip, then double-click `Start Plankton.command`. If macOS won't open it, drag `website/index.html` onto Chrome instead:
-   the installer works that way too (only the browser version of Plankton in `play/` needs the first way).
-2. Connect the FM-1 by USB, straight into the Mac, and close other music apps.
+1. Unzip, then double-click `Start Plankton.command`. If macOS won't open it, drag `website/install/index.html` onto
+   Chrome instead and go on with step 3: the installer works that way too, only playing in the browser needs the first way.
+2. Press **Install on your FM-1** on the page that opens. Connect the FM-1 by USB, straight into the Mac, and close other music apps.
 3. Press **Check the FM-1**. It only asks for its name, and should answer `FM-1_015` or similar.
 4. Press **Install**, and wait for **Done**.
 
@@ -31,8 +31,8 @@ the computer with the browser, not into the server.
 
 ## Controls
 
-**ENV** goes to the next world: arrows, leaves, birds, ArpegiRacer, FlowerGrow, Frogbeat. What every key and knob does in
-each of them is under the playable version (`play/`), and at https://github.com/rmeertens/plankton#controls.
+**ENV** goes to the next world: SeaLive, Birds, ArpegiRacer, FlowerGrow, Frogbeat. What every key and knob does in
+each of them is on the page where you play it, and at https://github.com/rmeertens/plankton#controls.
 
 Built on fm1-base and felucca-bsp (MPL-2.0); the installer is fm1-base's, with a connection check added.
 

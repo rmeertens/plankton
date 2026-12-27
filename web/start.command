@@ -1,12 +1,13 @@
 #!/bin/sh
-# Serves website/ to this computer only, and opens it in Chrome or Edge (Safari has no Web MIDI).
-cd "$(dirname "$0")/website" || exit 1
+# Serves the website (website/ beside this file, or in the repository the folder it is in) to this computer only, and opens it in Chrome or Edge (Safari has no Web MIDI).
+cd "$(dirname "$0")" || exit 1
+[ -f website/install/index.html ] && cd website
 PORT=8300
 URL="http://localhost:$PORT/"
 browse() { open -a "Google Chrome" "$1" 2>/dev/null || open -a "Microsoft Edge" "$1" 2>/dev/null ||
            echo "Chrome or Edge not found. Open $1 in one of them."; }
 if ! xcode-select -p >/dev/null 2>&1 && [ "$(command -v python3)" = /usr/bin/python3 ]; then
-  browse "$PWD/index.html"          # no Python: the installer works as a file too
+  browse "$PWD/install/index.html"          # no Python: the installer works as a file too
   exit
 fi
 if curl -s -o /dev/null "$URL"; then

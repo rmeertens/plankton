@@ -4,8 +4,6 @@ tap ENV
 wait 100
 tap ENV
 wait 100
-tap ENV
-wait 100
 expect world 3
 # at first the mole is picked and all of them stand still, without a sound of the race's own
 expect racer 4

@@ -1,12 +1,16 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: MPL-2.0
-"""The flashing website, in one folder that runs on your own computer: fm1-base's web installer with this package inside.
+"""The website: the game, an address for each of its worlds, and fm1-base's web installer with this package inside.
     python3 web/make_site.py FM1_BASE_DIR       # build/plankton.fwsc, build/page -> build/site
-The installer (index.html) holds the package itself, so it also works opened as a file. The browser test in play/ needs
-a web server. build/site/website is the website: plain files with relative links, for any static host at any path.
-"Start Plankton.command" beside it serves it to this computer only."""
+build/site/website is plain files with relative links, for any static host at any path:
+    index.html              the game                sealive/, birds/, ...  the game, in that world (web/worlds.py)
+    install/                the installer. It holds the package itself, so it also works opened as a file
+    play/                   what the game loads
+The top of this repository holds the same files: that is what https://plankton.meertens.dev/ serves.
+"Start Plankton.command" beside website/ serves it to this computer only."""
 import base64
 import hashlib
+import html as text
 import json
 import re
 import shutil
@@ -17,6 +21,8 @@ from pathlib import Path
 APP = Path(__file__).resolve().parent.parent
 BASE = Path(sys.argv[1]).resolve()
 sys.path.insert(0, str(BASE / "tools"))
+sys.path.insert(1, str(APP / "web"))
+from worlds import WORLDS  # noqa: E402
 from make_site import product_of, strip_module  # noqa: E402
 
 TOP = APP / "build" / "site"
@@ -76,7 +82,7 @@ STYLE = """
 </style>"""
 
 # the page's own layout around the installer's parts: every id and script hook of fm1-base's <main> is in here (main() checks)
-MAIN = """<header class="top"><b>Plankton</b><nav class="playlink"><a href="play/">Play it in the browser</a></nav></header>
+MAIN = """<header class="top"><b>Plankton</b><nav class="playlink"><a href="../">Play it in the browser</a></nav></header>
 <main>
   <button type="button" class="lang" id="lang" lang="ja" hidden></button>
   <h1>Install Plankton on your FM-1</h1>
@@ -199,6 +205,33 @@ $("tostock").addEventListener("click", () => { $("stock").open = true; });
 </script>"""
 
 
+MOVED = """<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<title>Plankton for the FM-1</title>
+<meta http-equiv="refresh" content="0; url={to}">
+<p><a href="{to}">This page has moved</a></p>
+</html>
+"""
+
+
+def game(out):
+    """the game's page at the top, and once more for each world; the files it loads are in play/"""
+    page = (APP / "build" / "page" / "index.html").read_text(encoding="utf-8")
+    page = swap(page, "</body>", '<p style="margin:24px 0;text-align:center"><a style="color:inherit" href="https://github.com/rmeertens/plankton">'
+                                 "Source and firmware on GitHub (MPL-2.0)</a></p>\n</body>")
+    head = '<html lang="en">\n<head>'
+    (out / "index.html").write_text(swap(page, head, head + '\n<base href="play/">'), encoding="utf-8")
+    for i, w in enumerate(WORLDS):
+        own = swap(page, head, head + '\n<base href="../play/">')
+        own = swap(own, "<title>Plankton for the FM-1</title>", f"<title>{text.escape(w['name'])} · Plankton for the FM-1</title>")
+        own = swap(own, "\n<body>", f'\n<body data-world="{i}">')
+        own = re.sub(r'<meta name="description" content="[^"]*">', lambda _: f'<meta name="description" content="{text.escape(w["what"])}">', own)
+        (out / w["id"]).mkdir()
+        (out / w["id"] / "index.html").write_text(own, encoding="utf-8")
+    (out / "play" / "index.html").write_text(MOVED.format(to="../"), encoding="utf-8")       # the game's address before
+
+
 def main():
     raw = PKG.read_bytes()
     html = (BASE / "web" / "installer.html").read_text(encoding="utf-8")
@@ -214,7 +247,7 @@ def main():
         raise SystemExit(f"web/installer.html has parts that make_site.py's page lacks: {sorted(lost)}")
     html = html[:start] + MAIN + html[end:]
     html = swap(html, "</style>", STYLE)
-    html = swap(html, "<style>", '<link rel="stylesheet" href="play/fonts/fonts.css">\n<style>')
+    html = swap(html, "<style>", '<link rel="stylesheet" href="../play/fonts/fonts.css">\n<style>')
     html = swap(html, 'confirmbak: "Installing can lose what {{NAME}} has saved."',
                 'confirmbak: "Installing can lose the patches and settings saved on the FM-1."')
     html = swap(html, "</script>\n</body>", CHECK_JS + "\n</body>")
@@ -225,30 +258,23 @@ def main():
     for mark, val in (("/*LIB*/", lib), ("/*META*/", meta), ("/*APP*/", "null")):
         html = swap(html, mark, val)
     shutil.rmtree(TOP, ignore_errors=True)
-    OUT.mkdir(parents=True)
-    (OUT / "index.html").write_text(html, encoding="utf-8")
+    install = OUT / "install"
+    install.mkdir(parents=True)
+    (install / "index.html").write_text(html, encoding="utf-8")
+    shutil.copy(PKG, install / "plankton.fwsc")
+    shutil.copy(BASE / "LICENSE", install / "LICENSE.txt")
     shutil.copytree(APP / "build" / "page", OUT / "play")
-    shutil.copy(PKG, OUT / "plankton.fwsc")
-    shutil.copy(BASE / "LICENSE", OUT / "LICENSE.txt")
+    game(OUT)
     shutil.copy(APP / "web" / "FLASHING.md", TOP / "FLASHING.md")
     start = TOP / "Start Plankton.command"
     shutil.copy(APP / "web" / "start.command", start)
     start.chmod(0o755)
-    with zipfile.ZipFile(OUT / "plankton-source.zip", "w", zipfile.ZIP_DEFLATED) as z:
+    with zipfile.ZipFile(install / "plankton-source.zip", "w", zipfile.ZIP_DEFLATED) as z:
+        built = {"build", "website", ".git", *(f.name for f in OUT.iterdir())}
         for f in sorted(APP.rglob("*")):
             rel = f.relative_to(APP)
-            if f.is_file() and rel.parts[0] not in ("build", "website", ".git") and "__pycache__" not in rel.parts:
+            if f.is_file() and rel.parts[0] not in built and "__pycache__" not in rel.parts:
                 z.write(f, Path("plankton") / rel)
-    # the game as the front page of this repository's own site (GitHub Pages, from the top of main): the same page, its
-    # files taken from website/play
-    page = (APP / "build" / "page" / "index.html").read_text(encoding="utf-8")
-    for old, new in (('<html lang="en">\n<head>', '<html lang="en">\n<head>\n<base href="website/play/">'),
-                     ("</body>", '<p style="margin:24px 0;text-align:center"><a style="color:inherit" href="https://github.com/rmeertens/plankton">'
-                                 "Source and firmware on GitHub (MPL-2.0)</a></p>\n</body>")):
-        if page.count(old) != 1:
-            raise SystemExit(f"make_site: {old} is {page.count(old)} times in the game's page")
-        page = page.replace(old, new)
-    (APP / "build" / "index.html").write_text(page, encoding="utf-8")
     print(f"{TOP}  {product_of(raw)}  package sha256 {sha}")
 
 

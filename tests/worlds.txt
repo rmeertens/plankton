@@ -1,0 +1,29 @@
+# ENV goes round the worlds: tools/build.py APP_DIR --host, then: build/host/plankton_host tests/worlds.txt build/host
+# (the numbers are those in the saves: 1 was the leaves, a world that is gone)
+wait 600
+expect world 0
+tap ENV
+wait 100
+expect world 2
+tap ENV
+wait 100
+expect world 3
+tap ENV
+wait 100
+expect world 4
+tap ENV
+wait 100
+expect world 5
+tap ENV
+wait 50
+expect world 0
+expect arrow3 2
+# in SeaLive ALGORITHM is the tempo, and with GLO held the key
+turn ALGO 1
+wait 50
+expect bpm 101
+press GLO
+turn ALGO 1
+wait 50
+expect key 1
+release GLO

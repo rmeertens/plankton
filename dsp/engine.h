@@ -1,7 +1,6 @@
 /* SPDX-License-Identifier: MPL-2.0 */
 /* The plankton engine, and its worlds. The arrows: four sprites walk a 5 x 5 grid of arrows on a sixteenth-note clock, and each cell they reach
- * plays its note on that sprite's instrument. The leaves: a launcher shoots fish at a tree, and each leaf a fish bounces
- * off plays its note, on the chosen instrument. The race (ArpegiRacer): a bird, a runner, a car, a boat and a mole each play the same chord
+ * plays its note on that sprite's instrument. The race (ArpegiRacer): a bird, a runner, a car, a boat and a mole each play the same chord
  * as an arpeggio, at a speed and on an instrument of their own. (The birds, the garden and the road have files of their own.) The UI writes `eng`, the audio interrupt reads it and writes `play`. */
 #pragma once
 #include <stddef.h>
@@ -14,15 +13,10 @@
 #define BPM_MIN 60
 #define BPM_MAX 180
 
-#define NLEAVES 6                        /* 0 bottom left, 1 bottom right, up to 5 top right: low notes to high */
-#define NFISH 8
-#define ANGLES 72                        /* a leaf's angle and the launcher's, in steps of 5 degrees clockwise from up */
-#define LEN_MAX 8                        /* a leaf's length, 1 .. 8: a longer leaf sounds lower */
-#define AIM_MIN 1                        /* the launcher's angle, 5 .. 80 degrees */
+#define ANGLES 72                        /* a bird's angle is in steps of 5 degrees */
+#define AIM_MIN 1                        /* that angle, 5 .. 80 degrees */
 #define AIM_MAX 16
-#define PUSH_MAX 20                      /* the launcher's speed, 1 .. 20 */
-#define WATER_Y 214.0f                   /* the water's surface, in the screen's pixels */
-#define FISH_R 6.0f
+#define PUSH_MAX 20                      /* its speed, 1 .. 20 */
 
 #define NBIRDS 6                         /* (dsp/birds.h) */
 #define NDRONES 6
@@ -44,7 +38,8 @@
 #define PETALS_MIN 3
 #define PETALS_MAX 8
 
-enum { WORLD_ARROWS, WORLD_LEAVES, WORLD_BIRDS, WORLD_RACE, WORLD_GARDEN, WORLD_ROAD, NWORLDS };         /* (saved: a new one goes last) */
+/* (saved: a new one goes last, and one that is gone keeps its number, which ENV steps over) */
+enum { WORLD_ARROWS, WORLD_WAS_LEAVES, WORLD_BIRDS, WORLD_RACE, WORLD_GARDEN, WORLD_ROAD, NWORLDS };
 enum { RACE_BIRD, RACE_RUNNER, RACE_CAR, RACE_BOAT, RACE_MOLE };             /* from the top of the screen down */
 enum { PAT_UP, PAT_DOWN, PAT_UPDOWN, PAT_SKIP, PAT_RANDOM };
 enum { SPD_OFF, SPD_BAR, SPD_HALF, SPD_QUARTER, SPD_16TH, NSPEEDS };
@@ -73,10 +68,7 @@ typedef struct {
     /* (what a grid saved by the first version lacks starts here: SONG_V1) */
     uint8_t key;                         /* 0 = C .. 11 = B */
     uint8_t world;                       /* WORLD_* */
-    uint8_t leaf_ang[NLEAVES], leaf_len[NLEAVES];
-    uint8_t aim, push;                   /* the launcher's angle and speed */
-    uint8_t rate;                        /* SPD_*: how often a fish is launched */
-    uint8_t sound;                       /* the leaves' instrument, one of the sprites' */
+    uint8_t was_leaves[16];              /* what the leaves saved, a world that is gone: kept, so that an older version can still load it */
     /* (what a save from before the race lacks starts here: SONG_V2) */
     uint8_t race_was[3][3];              /* the speeds, patterns and octaves of the runner, car and boat before `racer` */
     uint8_t race_tour;                   /* 1: four chords of the key, a bar each; 0: the chord on the keys */
@@ -109,19 +101,9 @@ typedef struct {
 #define SONG_V2 offsetof(song_t, race_was)
 
 typedef struct {
-    float x, y, vx, vy;
-    uint8_t on;                          /* 0 none, 1 flying, 2 tired: it falls through the leaves */
-    uint8_t bounces;
-    uint8_t last, rest;                  /* the leaf it hit last, and the ticks until it can sound that one again */
-    uint16_t age;                        /* in ticks */
-} fish_t;
-
-typedef struct { float x, y, ux, uy, len; } leaf_t;    /* the stem's end, the way the leaf points, its length */
-
-typedef struct {
     volatile uint32_t running;
     volatile uint32_t home;              /* a count: each change sends the sprites to their start */
-    volatile uint32_t preview;           /* a count << 8 | cell: each change plays that cell (leaf, flower; the race: note) */
+    volatile uint32_t preview;           /* a count << 8 | cell: each change plays that cell (flower; the race: note) */
     volatile uint32_t racer;             /* the racer that plays the race's preview */
 } eng_ctl_t;
 
@@ -131,11 +113,6 @@ typedef struct {
     volatile uint32_t hits[NCELLS];                    /* notes played, per cell */
     volatile uint8_t hit_by[NCELLS];                   /* the sprite that played it last */
     volatile uint32_t notes;                           /* notes played in all */
-    fish_t fish[NFISH];
-    volatile uint32_t leaf_hits[NLEAVES];              /* notes played, per leaf */
-    volatile uint32_t leaf_struck[NLEAVES];            /* of those, by a fish and not by a key */
-    volatile uint32_t launched, splashes;              /* counts */
-    volatile float splash_x;
     volatile float race_pos;                           /* the race's clock, in ticks */
     volatile uint32_t race_hits[NRACERS];              /* notes played, per racer */
     volatile uint8_t race_note[NRACERS];               /* the last one, MIDI */
@@ -165,9 +142,4 @@ uint32_t eng_race_chord(const song_t *s, uint32_t tick, int32_t *c);   /* RACE_K
 uint32_t eng_race_every(const song_t *s, uint32_t racer);              /* ticks a note; 0: it stands still, off or silent */
 int32_t eng_race_note(const song_t *s, uint32_t racer, uint32_t i);    /* its note number i, MIDI */
 
-/* the leaves. The flight is the same wherever it is worked out, so the screen can show it before the launch */
-#define FLY_TICK 64u                                   /* frames */
-int32_t eng_leaf_note(const song_t *s, uint32_t leaf);
-void eng_leaf(const song_t *s, uint32_t leaf, leaf_t *l);
-void eng_launch(const song_t *s, fish_t *f);
-int eng_fly(fish_t *f, const leaf_t *l, float *hit);   /* a tick: the leaf it bounced off (*hit: how hard, 0..1), or -1 */
+#define FLY_TICK 64u                                   /* the birds' clock, in frames */
