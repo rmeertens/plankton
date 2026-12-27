@@ -93,7 +93,7 @@ cp -r build/site/website/. .                  # the website, at the top of this 
 | `tests/` | Scripts for the simulator |
 | `web/worlds.py` | What the website says about each world and its controls: change it with the firmware |
 | `web/make_page.py`, `web/make_site.py` | The browser version (the front page), the installer page, `sitemap.xml` and `robots.txt` |
-| `web/analytics.js` | Google Analytics, for visitors who agree, on plankton.meertens.dev only |
+| `web/analytics.js` | Google Analytics, on plankton.meertens.dev only |
 
 ## Licence
 
