@@ -23,8 +23,6 @@
 #define REST 0.05f                       /* beats it is on the ground between two hops */
 #define PAD_X(bar) (48.0f + 48.0f * (float)(bar))
 #define NFRESH 8
-#define REC_ALL 3000u                    /* ms REC is held to clear the road */
-#define REC_COUNTS 600u                  /* and when the countdown shows: a longer press than for one drum */
 #define START (-0.25f)                   /* the frog sets off this much of a beat before the bar */
 
 static const char *const DRUM_NAME[NDRUMS] = {"KICK", "SNARE", "CLAP", "HAT", "OPEN", "TOM", "BELL", "SHAKE",
@@ -829,26 +827,6 @@ static void draw_foot(float pos, int32_t top)
     }
 }
 
-/* REC is held: 3, 2, 1, and the road is cleared */
-static void draw_countdown(uint32_t now, int32_t top)
-{
-    static const uint16_t DIGIT[3] = {0x2C97, 0x73E7, 0x73CF};         /* 1, 2, 3: five rows of three, from the top left */
-    const uint16_t red = RGB(255, 80, 70);
-    uint32_t held = now - rv.rec_at, left, i;
-    int32_t y = 58 - top;
-    if (rv.rec != 1u || held < REC_COUNTS || held >= REC_ALL)
-        return;
-    left = REC_ALL - held;
-    cv_rect(50, y, 140, 92, C_WHITE);
-    cv_rect(52, y + 2, 136, 88, RGB(6, 14, 60));
-    cv_text(120 - text_w(&FONT_B, "CLEAR ALL") / 2, y + 7, &FONT_B, "CLEAR ALL", C_WHITE);
-    for (i = 0; i < 15u; i++)
-        if (DIGIT[(left - 1u) / 1000u] >> (14u - i) & 1u)
-            cv_rect(105 + 10 * (int32_t)(i % 3u), y + 27 + 9 * (int32_t)(i / 3u), 10, 9, red);
-    cv_rect(62, y + 79, 116, 5, RGB(50, 58, 110));
-    cv_rect(62, y + 79, (int32_t)(116u * left / REC_ALL), 5, red);
-}
-
 static void draw_road(void)
 {
     static const uint8_t EDGE[5] = {0, ROAD_TOP + LANE_TALL, ROAD_TOP + 3 * LANE_TALL, ROAD_TOP + 5 * LANE_TALL, 240};         /* no strip ends in a lane: it would cut a car in two */
@@ -904,7 +882,7 @@ static void draw_road(void)
                 draw_crossing(w, at, top);
         }
         draw_foot(pos, top);
-        draw_countdown(now, top);
+        draw_countdown(rv.rec == 1u ? now - rv.rec_at : 0u, top);
         draw_msg(now, 0, top);
         cv_blit(0, (uint32_t)top);
         input();

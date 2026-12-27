@@ -26,6 +26,7 @@
  *   keys             a soft tone, which flies off as a bee
  *   SELECT           pick a flower                   SEL         open it, close it
  *   K1 .. K4         its size, and with it its note; how far it is open; its petals: the tones a bee gets; its kind and sound
+ *   REC              the last bee out flies off; held with a key, that key's bees; for three seconds, all of them
  *   ALGORITHM        key (with GLO held: tempo)      PRESET      scale
  * The road (Frogbeat, road_view.h): a drum machine. A frog crosses the road in a bar, and each drum in the loop is a car in its lane
  *   keys             a drum each; it is played, and its car put where it is played
@@ -450,6 +451,7 @@ static void garden_toggle(void);
 static void garden_key(uint32_t k);
 static void garden_knob(uint32_t k, int32_t e);
 static void garden_leds(uint32_t *lit, uint32_t *mid);
+static void garden_rec_held(uint32_t btn, uint32_t pressed);
 /* road_view.h */
 static void shuffle_road(void);
 static void swap_road(void);
@@ -632,6 +634,7 @@ static void input(void)
     for (k = 0; plot && k < NKEYS; k++)
         if (down >> k & 1u)
             garden_key(k);
+    garden_rec_held(plot ? btn : 0u, plot ? pressed : 0u);
     for (k = 0; race && k < NKEYS; k++)
         if (down >> k & 1u) {
             race_key(k, (keys & ~down) != 0u || (down & ((1u << k) - 1u)) != 0u);     /* (two at once: one chord) */
@@ -696,7 +699,7 @@ static void input(void)
             mid |= 1u << k;
     }
     plat_glow(1);
-    plat_leds(btn | (ctl.running ? 1u << B_PLAY : 0u) | (ui.dirty ? 1u << B_SAVE : 0u) | (road && road_rec() ? 1u << B_REC : 0u), keys | lit);
+    plat_leds(btn | (ctl.running ? 1u << B_PLAY : 0u) | (ui.dirty ? 1u << B_SAVE : 0u) | ((road && road_rec()) || (plot && garden_bees()) ? 1u << B_REC : 0u), keys | lit);
     plat_lights_mid(0, mid);
 }
 
@@ -825,6 +828,28 @@ static void draw_msg(uint32_t now, int32_t y, int32_t top)
     cv_rect(0, y, 20 + text_w(&FONT_B, ui.msg[0]) + (ui.msg[1][0] ? 8 + text_w(&FONT_B, ui.msg[1]) : 0), 28, RGB(6, 14, 60));
     x = cv_text(10, y + 6, &FONT_B, ui.msg[0], C_WHITE);
     cv_text(x + 8, y + 6, &FONT_B, ui.msg[1], RGB(255, 226, 70));
+}
+
+#define REC_ALL 3000u                    /* ms REC is held to clear it all */
+#define REC_COUNTS 600u                  /* and when the countdown shows: a longer press than for one drum or bee */
+/* REC has been held for so many ms (0: it is not, or not for this): 3, 2, 1, and the road, or the garden, is cleared */
+static void draw_countdown(uint32_t held, int32_t top)
+{
+    static const uint16_t DIGIT[3] = {0x2C97, 0x73E7, 0x73CF};         /* 1, 2, 3: five rows of three, from the top left */
+    const uint16_t red = RGB(255, 80, 70);
+    uint32_t left, i;
+    int32_t y = 58 - top;
+    if (held < REC_COUNTS || held >= REC_ALL)
+        return;
+    left = REC_ALL - held;
+    cv_rect(50, y, 140, 92, C_WHITE);
+    cv_rect(52, y + 2, 136, 88, RGB(6, 14, 60));
+    cv_text(120 - text_w(&FONT_B, "CLEAR ALL") / 2, y + 7, &FONT_B, "CLEAR ALL", C_WHITE);
+    for (i = 0; i < 15u; i++)
+        if (DIGIT[(left - 1u) / 1000u] >> (14u - i) & 1u)
+            cv_rect(105 + 10 * (int32_t)(i % 3u), y + 27 + 9 * (int32_t)(i / 3u), 10, 9, red);
+    cv_rect(62, y + 79, 116, 5, RGB(50, 58, 110));
+    cv_rect(62, y + 79, (int32_t)(116u * left / REC_ALL), 5, red);
 }
 
 #include "leaf_view.h"

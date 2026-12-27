@@ -153,6 +153,107 @@ expect bees 8
 tapkey 7
 wait 100
 expect running 1
+# REC takes bees away again: the last one out
+tap HOME
+wait 100
+expect bees 0
+tapkey 7
+tapkey 7
+tapkey 11
+tapkey 14
+wait 1500
+expect bees 4
+shot garden_rec_before.png
+press REC
+wait 100
+expect bees 4
+release REC
+wait 100
+expect bees 3
+shot garden_rec.png
+# held with a key: that key's, without a tone and without a new one; the others stay
+press REC
+wait 100
+tapkey 7
+wait 100
+release REC
+wait 100
+expect bees 1
+# a bee asleep in a closed flower goes as well
+tap HOME
+tapkey 7
+wait 2000
+expect sitting 1
+tap SEL
+turn SELECT 1
+tap SEL
+turn SELECT 1
+tap SEL
+turn SELECT 1
+tap SEL
+wait 4000
+expect sitting 1
+shot garden_asleep.png
+tap REC
+wait 50
+expect bees 0
+expect sitting 0
+tap SEL
+turn SELECT 1
+tap SEL
+turn SELECT 1
+tap SEL
+turn SELECT 1
+tap SEL
+turn SELECT 2
+wait 50
+expect flower 2
+expect open2 8
+# held for three seconds: all of them, after a countdown; let go before, they stay
+tapkey 7
+tapkey 9
+tapkey 11
+wait 100
+expect bees 3
+press REC
+wait 1500
+shot garden_count.png
+release REC
+wait 100
+expect bees 3
+press REC
+wait 2900
+expect bees 3
+wait 200
+expect bees 0
+wait 500
+release REC
+wait 50
+expect bees 0
+wait 6000
+expect sitting 0
+# with none left, and with no bees of a key, nothing happens; stopped, a bee is gone at once
+tap REC
+wait 50
+expect bees 0
+tapkey 9
+wait 300
+press REC
+wait 50
+tapkey 12
+wait 50
+release REC
+wait 50
+expect bees 1
+tap PLAY
+wait 100
+tap REC
+wait 50
+expect bees 0
+expect running 0
+tapkey 9
+wait 300
+expect bees 1
 # HOME: no bees, and the flowers grow again
 tap HOME
 wait 200
