@@ -1,26 +1,30 @@
 /* SPDX-License-Identifier: MPL-2.0 */
-/* The road (Frogbeat): the sixth world, a drum machine. The white keys are sixteen drums, and a drum played is a car: it is put on the
- * nearest sixteenth of a loop of 1, 2 or 4 bars, and comes by again there every time round. The road has four lanes, a lane
+/* The road (Frogbeat): the sixth world, a drum machine. Each of the 27 keys is a drum, some of them of the
+ * same kind, and a drum played is a car: it is put on the nearest sixteenth of a loop of 1, 2 or 4 bars, and comes by again
+ * there every time round. The road has four lanes, a lane
  * for each beat of a bar from the bottom up. The frog crosses it in one bar, so a car sounds just as it passes the middle of
  * the lane the frog is in. With no cars, a metronome plays.
  * The UI writes song and `fctl`, the audio interrupt reads them and writes `frogs`. */
 #pragma once
 #include "engine.h"
 
-#define NDRUMS 16                        /* eight in song.frog_hit, eight in frog_hit2, as they came later */
-#define NKITS 3
+#define NDRUMS 27                        /* eight in song.frog_hit, and on in frog_hit2 .. frog_hit4, as they came later */
+#define ALL_DRUMS ((1u << NDRUMS) - 1u)
+#define NKITS 9
+#define FROG_RING 32u
 #define FROG_STEPS 64u                   /* four bars of sixteenths */
 #define FROG_SWING 2                     /* the odd sixteenths come 0 .. 2 ticks late; 2 = triplets */
 #define FROG_TUNE 12                     /* semitones, up and down */
 #define STEP_TICKS (RACE_PPQ / 4u)       /* the road keeps the race's clock */
 #define NO_STEP 0xFFFFFFFFu
 
-enum { DR_KICK, DR_SNARE, DR_CLAP, DR_HAT, DR_OPEN, DR_TOM, DR_BELL, DR_SHAKE, DR_RIM, DR_CLAVE, DR_CONGA, DR_FLOOR, DR_TAMB, DR_RIDE, DR_CRASH, DR_ZAP };
+enum { DR_KICK, DR_SNARE, DR_CLAP, DR_HAT, DR_OPEN, DR_TOM, DR_BELL, DR_SHAKE, DR_RIM, DR_CLAVE, DR_CONGA, DR_FLOOR, DR_TAMB, DR_RIDE, DR_CRASH, DR_ZAP,
+       DR_KICK2, DR_SNARE2, DR_SNAP, DR_HAT2, DR_TOM2, DR_SHAKE2, DR_BLOCK, DR_CONGA2, DR_KICK3, DR_HAT3, DR_SNARE3 };        /* (the black keys, from the left) */
 enum { CLICK_AUTO, CLICK_ON, CLICK_OFF, NCLICKS };               /* auto: while the loop is empty */
 
 typedef struct {
-    volatile uint8_t drum[16];           /* drums to play now, a ring */
-    volatile uint32_t step[16];          /* the sixteenth each was put on, not to be played a second time; or NO_STEP */
+    volatile uint8_t drum[FROG_RING];         /* drums to play now, a ring */
+    volatile uint32_t step[FROG_RING];        /* the sixteenth each was put on, not to be played a second time; or NO_STEP */
     volatile uint32_t w;                 /* how many so far */
 } frog_ctl_t;
 

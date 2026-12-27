@@ -73,10 +73,10 @@ release GLO
 turn SELECT -1
 wait 50
 expect drum 15
-turn SELECT 4
+turn SELECT 7
 wait 50
 expect drum 3
-turn SELECT -3
+turn SELECT -6
 wait 50
 expect drum 0
 expect cursor 0
@@ -107,7 +107,7 @@ tap SEQ
 wait 50
 expect cars 2
 # with a key while REC is held, that drum's instead: without playing it, and the picked one before stays
-turn SELECT 2
+turn SELECT 4
 wait 50
 expect drum 3
 press REC
@@ -124,7 +124,7 @@ expect drum 0
 tap SEQ
 wait 50
 expect cars 2
-turn SELECT 3
+turn SELECT 6
 # two bars: the second repeats the first. Then it can differ
 turn K4 1
 wait 50
@@ -185,7 +185,7 @@ wait 50
 release REC
 wait 50
 expect cars 2
-turn SELECT -7
+turn SELECT -12
 wait 50
 expect drum 1
 tap REC
@@ -194,6 +194,77 @@ expect cars 1
 tap SEQ
 wait 50
 expect cars 2
+# the black keys too, with drums of their own; SELECT finds them between the white ones
+tapkey 1
+wait 50
+expect drum 16
+expect drumhits16 1
+expect cars 3
+tapkey 25
+wait 50
+expect drum 26
+expect cars 4
+turn K1 5
+turn K2 1
+wait 50
+expect tune26 5
+expect drumloud26 8
+expect drumloud16 7
+turn K1 -5
+turn K2 -1
+tap REC
+wait 50
+expect cars 3
+press REC
+wait 50
+tapkey 1
+wait 50
+release REC
+wait 50
+expect cars 2
+expect drum 16
+turn SELECT 1
+wait 50
+expect drum 1
+turn SELECT -1
+wait 50
+expect drum 16
+turn SELECT 1
+# REC held for three seconds clears everything, and counts down to it; let go before, everything stays
+press REC
+wait 1500
+shot road_count2.png
+expect cars 2
+release REC
+wait 100
+expect cars 2
+press REC
+wait 700
+shot road_count3.png
+wait 1700
+shot road_count1.png
+expect cars 2
+wait 700
+expect cars 0
+wait 1000
+release REC
+wait 50
+expect cars 0
+tap SEQ
+wait 50
+expect cars 2
+# with a key pressed meanwhile it does not count
+press REC
+wait 100
+tapkey 26
+wait 3500
+expect cars 2
+release REC
+wait 50
+expect cars 2
+turn SELECT 3
+wait 50
+expect drum 1
 # K1 pitch, K2 loudness, of the picked drum alone; PRESETS the kit; ALGORITHM tempo, with GLO swing
 turn K1 -3
 turn K2 2
@@ -208,8 +279,11 @@ wait 50
 expect kit 1
 turn PRESET -2
 wait 50
+expect kit 8
+turn PRESET 3
+wait 50
 expect kit 2
-turn PRESET 1
+turn PRESET -2
 turn ALGO 10
 wait 50
 expect bpm 110
@@ -556,6 +630,16 @@ wait 30
 tap SEL
 wait 30
 expect carsat7 16639
+# and of the last black key
+tapkey 25
+wait 30
+tap SEL
+wait 30
+expect carsat7 67125503
+turn K1 -4
+turn PRESET 6
+wait 30
+expect kit 8
 # kept
 tap SAVE
 wait 50
@@ -565,8 +649,9 @@ wait 600
 expect world 5
 expect carsat2 255
 expect swing 2
-expect kit 2
-expect carsat7 16639
+expect kit 8
+expect tune26 -4
+expect carsat7 67125503
 wait 1000
 # the octave is as it was, and so are the arrows
 tap ENV
