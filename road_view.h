@@ -25,10 +25,14 @@
 #define NFRESH 8
 #define START (-0.25f)                   /* the frog sets off this much of a beat before the bar */
 
-static const char *const DRUM_NAME[NDRUMS] = {"KICK", "SNARE", "CLAP", "HAT", "OPEN", "TOM", "BELL", "SHAKE"};
+static const char *const DRUM_NAME[NDRUMS] = {"KICK", "SNARE", "CLAP", "HAT", "OPEN", "TOM", "BELL", "SHAKE",
+                                              "RIM", "CLAVE", "CONGA", "FLOOR", "TAMB", "RIDE", "CRASH", "ZAP"};
 static const uint16_t DRUM_RGB[NDRUMS] = {RGB(255, 96, 64), RGB(110, 170, 255), RGB(255, 214, 40), RGB(70, 240, 230),
-                                          RGB(250, 250, 250), RGB(120, 235, 110), RGB(255, 140, 210), RGB(200, 150, 255)};
-static const uint8_t CAR_LEN[NDRUMS] = {46, 32, 32, 18, 34, 44, 30, 16};         /* truck, sports car, taxi, scooter, convertible, bus, ice cream van, bicycle */
+                                          RGB(250, 250, 250), RGB(120, 235, 110), RGB(255, 140, 210), RGB(200, 150, 255),
+                                          RGB(255, 160, 60), RGB(190, 230, 60), RGB(215, 140, 90), RGB(60, 190, 130),
+                                          RGB(255, 190, 180), RGB(150, 200, 230), RGB(240, 60, 90), RGB(130, 120, 255)};
+static const uint8_t CAR_LEN[NDRUMS] = {46, 32, 32, 18, 34, 44, 30, 16, 20, 14, 34, 30, 36, 38, 46, 32};
+/* truck, sports car, taxi, scooter, convertible, bus, ice cream van, bicycle, kart, skateboard, pickup, tractor, ambulance, camper, fire engine, police */
 static const uint8_t KEY_DRUM[27] = {0, 255, 1, 255, 2, 255, 3, 4, 255, 5, 255, 6, 7, 255, 8, 255, 9, 255, 10, 11, 255, 12, 255, 13, 14, 255, 15};
 
 /* a crossing of the frog's, planned as it sets off. Crossing n is bar n's, and lands in the lowest lane on its first beat */
@@ -49,17 +53,20 @@ static struct {
     uint8_t flash[NDRUMS];
     struct { uint32_t step; uint8_t drum; uint32_t at; } fresh[NFRESH];         /* just played: cars, but the frog lets them pass */
     uint32_t nfresh;
-    uint8_t other[FROG_STEPS], has_other;    /* the loop before the last shuffle or clearing */
+    uint16_t other[FROG_STEPS];
+    uint8_t has_other;    /* the loop before the last shuffle or clearing */
     uint8_t cursor;                      /* the sixteenth that SEL changes */
     uint8_t rec;                         /* REC: 0 up, 1 held, 2 held and used with a key */
 } rv;
 
 /* ---------------------------------------------------------------- controls --- */
+static uint32_t cars_at(uint32_t step) { return frog_at(&song, step % frog_len(&song)); }
+
 static void road_keep(void)
 {
     uint32_t i;
     for (i = 0; i < FROG_STEPS; i++)
-        rv.other[i] = song.frog_hit[i];
+        rv.other[i] = (uint16_t)frog_at(&song, i);
     rv.has_other = 1;
     ui.dirty = 1;
 }
@@ -68,7 +75,7 @@ static int road_rec(void)                                  /* its light: the pic
 {
     uint32_t i;
     for (i = 0; i < FROG_STEPS; i++)
-        if (song.frog_hit[i] >> ui.drum & 1u)
+        if (frog_at(&song, i) >> ui.drum & 1u)
             return 1;
     return 0;
 }
@@ -79,9 +86,9 @@ static void swap_road(void)
 {
     uint32_t i;
     for (i = 0; i < FROG_STEPS; i++) {
-        uint8_t a = song.frog_hit[i];
-        song.frog_hit[i] = rv.other[i];
-        rv.other[i] = a;
+        uint32_t a = frog_at(&song, i);
+        frog_put(&song, i, rv.other[i]);
+        rv.other[i] = (uint16_t)a;
     }
 }
 
@@ -90,10 +97,12 @@ static void make_beat(void)
 {
     static const char *const ODDS[NDRUMS] = {
         "9010002083300020", "0000900100009001", "0000200000003000", "8283828382838283",
-        "0010001000200030", "0000000000100012", "0020010000200100", "0202020202020202"};
+        "0010001000200030", "0000000000100012", "0020010000200100", "0202020202020202",
+        "0003000300200300", "3003003000303000", "0001020010010220", "0000000100000021",
+        "0000300000003000", "3030303030303030", "2000000000000000", "0000000100000100"};
     uint32_t i, d, on = 0x1Bu, len = frog_len(&song);           /* kick, snare, hats, always; the others by chance */
     for (d = 0; d < NDRUMS; d++)
-        if ((rnd() >> 9) % 5u < 2u)
+        if ((rnd() >> 9) % 10u < (d < 8u ? 4u : 2u))
             on |= 1u << d;
     for (i = 0; i < FROG_STEPS; i++) {
         uint32_t bits = 0;
@@ -103,8 +112,8 @@ static void make_beat(void)
         if (bits >> DR_HAT & 1u && bits >> DR_OPEN & 1u)
             bits &= ~(1u << DR_HAT);
         if (i >= 16u && (i % len < len - 4u))
-            bits = song.frog_hit[i & 15u];
-        song.frog_hit[i] = (uint8_t)bits;
+            bits = frog_at(&song, i & 15u);
+        frog_put(&song, i, bits);
     }
 }
 
@@ -113,7 +122,7 @@ static void clear_road(uint32_t drums, const char *what)
     uint32_t i;
     road_keep();
     for (i = 0; i < FROG_STEPS; i++)
-        song.frog_hit[i] &= (uint8_t)~drums;
+        frog_put(&song, i, frog_at(&song, i) & ~drums);
     app_say(what, "CLEARED");
 }
 
@@ -125,15 +134,14 @@ static void road_play(uint32_t d, uint32_t step)
     fctl.w++;
 }
 
-/* the lower eight white keys play the drums, and put a car where they are played; with REC held, and on the upper eight,
- * a key takes that drum's cars away */
+/* the white keys play the drums, and put a car where they are played; with REC held a key takes that drum's cars away */
 static void road_key(uint32_t k)
 {
     uint32_t d = KEY_DRUM[k % 27u], step;
     if (d == 255u)
         return;
-    ui.drum = (uint8_t)(d % NDRUMS);
-    if (d >= NDRUMS || plat_buttons() >> B_REC & 1u) {
+    ui.drum = (uint8_t)d;
+    if (plat_buttons() >> B_REC & 1u) {
         rv.rec = rv.rec ? 2 : 0;
         clear_road(1u << ui.drum, DRUM_NAME[ui.drum]);
         return;
@@ -144,13 +152,13 @@ static void road_key(uint32_t k)
     }
     step = frog_nearest(&song, frogs.pos);
     road_play(d, step);                  /* (told first, so that the loop does not play it again) */
-    if (song.frog_hit[step % frog_len(&song)] >> d & 1u)
+    if (cars_at(step) >> d & 1u)
         return;
     rv.fresh[rv.nfresh % NFRESH].step = step;
     rv.fresh[rv.nfresh % NFRESH].drum = (uint8_t)d;
     rv.fresh[rv.nfresh % NFRESH].at = plat_ms();
     rv.nfresh++;
-    song.frog_hit[step % frog_len(&song)] |= (uint8_t)(1u << d);
+    frog_put(&song, step % frog_len(&song), cars_at(step) | 1u << d);
     ui.dirty = 1;
 }
 
@@ -161,9 +169,9 @@ static void road_bars(int32_t e)
     while (song.frog_bars < want) {      /* longer: new bars that are empty repeat the ones there are */
         uint32_t i, len = frog_len(&song), any = 0;
         for (i = 0; i < len; i++)
-            any |= song.frog_hit[len + i];
+            any |= frog_at(&song, len + i);
         for (i = 0; !any && i < len; i++)
-            song.frog_hit[len + i] = song.frog_hit[i];
+            frog_put(&song, len + i, frog_at(&song, i));
         song.frog_bars++;
     }
     song.frog_bars = (uint8_t)want;
@@ -189,9 +197,9 @@ static int road_button(uint32_t b)
 {
     switch (b) {
     case B_SEL:
-        song.frog_hit[rv.cursor] ^= (uint8_t)(1u << ui.drum);
+        frog_put(&song, rv.cursor, frog_at(&song, rv.cursor) ^ 1u << ui.drum);
         ui.dirty = 1;
-        if (song.frog_hit[rv.cursor] >> ui.drum & 1u && !ctl.running)
+        if (frog_at(&song, rv.cursor) >> ui.drum & 1u && !ctl.running)
             road_play(ui.drum, NO_STEP);
         return 1;
     case B_OCTDN:
@@ -203,7 +211,7 @@ static int road_button(uint32_t b)
     case B_ARP:
         if (!(plat_buttons() >> B_GLO & 1u))
             return 0;
-        clear_road(0xFFu, "ROAD");
+        clear_road(0xFFFFu, "ROAD");
         return 1;
     default:
         return 0;
@@ -228,12 +236,12 @@ static int road_knob(uint32_t k, int32_t e)
         rv.cursor = (uint8_t)(((int32_t)rv.cursor + e % (int32_t)len + (int32_t)len) % (int32_t)len);
         return 1;
     case EN_K1:
-        song.frog_tune[d] = (int8_t)clamp(song.frog_tune[d] + e, -FROG_TUNE, FROG_TUNE);
+        *frog_tune_of(&song, d) = (int8_t)clamp(*frog_tune_of(&song, d) + e, -FROG_TUNE, FROG_TUNE);
         road_play(d, NO_STEP);
         break;
     case EN_K2:
-        song.frog_loud[d] = (uint8_t)clamp(song.frog_loud[d] + e, 0, LOUD_MAX);
-        int_text(song.frog_loud[d], t);
+        *frog_loud_of(&song, d) = (uint8_t)clamp(*frog_loud_of(&song, d) + e, 0, LOUD_MAX);
+        int_text(*frog_loud_of(&song, d), t);
         app_say("LOUDNESS", t);
         ui.msg_until = 0;                /* (the foot shows it) */
         road_play(d, NO_STEP);
@@ -260,24 +268,20 @@ static int road_knob(uint32_t k, int32_t e)
     return 1;
 }
 
-/* below: bright as a drum sounds, dim the picked one; above: dim when that drum has cars */
+/* a key is bright as its drum sounds, and the picked one's dim */
 static void road_leds(uint32_t *lit, uint32_t *mid)
 {
-    uint32_t k, i, all = 0;
-    for (i = 0; i < frog_len(&song); i++)
-        all |= song.frog_hit[i];
+    uint32_t k;
     for (k = 0; k < 27u; k++) {
         uint32_t d = KEY_DRUM[k];
         if (d < NDRUMS && rv.flash[d] > 120u)
             *lit |= 1u << k;
-        if (d < NDRUMS ? d == ui.drum : d != 255u && all >> (d - NDRUMS) & 1u)
+        if (d == ui.drum)
             *mid |= 1u << k;
     }
 }
 
 /* ----------------------------------------------------------------- traffic --- */
-static uint32_t cars_at(uint32_t step) { return song.frog_hit[step % frog_len(&song)]; }
-
 static uint32_t fresh_at(uint32_t step)
 {
     uint32_t i, bits = 0;
@@ -415,7 +419,7 @@ static uint32_t loop_mark(void)                            /* changes with the l
 {
     uint32_t i, h = 2166136261u + song.frog_bars + 4u * song.frog_swing;
     for (i = 0; i < frog_len(&song); i++)
-        h = (h ^ song.frog_hit[i]) * 16777619u;
+        h = (h ^ frog_at(&song, i)) * 16777619u;
     return h;
 }
 
@@ -495,6 +499,21 @@ static void draw_car_of(uint32_t d, float x, int32_t y, int32_t dir, uint32_t li
             plate(&k, len - 2, -1, 2, 3, lamp);
         return;
     }
+    if (d == DR_CLAVE) {                 /* a skateboard */
+        hull(&k, 0, len, 4, c);
+        plate(&k, 4, -3, 5, 6, RGB(255, 214, 170));
+        plate(&k, 5, -5, 3, 10, dark);
+        return;
+    }
+    if (d == DR_RIM) {                   /* a kart */
+        for (i = 0; i < 2; i++) {
+            plate(&k, 1, i ? 5 : -9, 6, 4, dark);
+            plate(&k, len - 7, i ? 5 : -8, 5, 3, dark);
+        }
+        hull(&k, 0, len, 5, c);
+        plate(&k, 7, -4, 7, 8, C_WHITE);
+        return;
+    }
     for (i = 0; i < 2; i++) {            /* the wheels, just out from under it */
         plate(&k, 6, i ? 11 : -13, 8, 2, dark);
         plate(&k, len - 14, i ? 11 : -13, 8, 2, dark);
@@ -537,6 +556,54 @@ static void draw_car_of(uint32_t d, float x, int32_t y, int32_t dir, uint32_t li
         plate(&k, 8, -4, 10, 8, mix(c, dark, 10));
         plate(&k, 23, -4, 10, 8, mix(c, dark, 10));
         plate(&k, 38, -9, 4, 18, glass);
+        break;
+    case DR_CONGA:                       /* a pickup */
+        hull(&k, 0, len, 11, c);
+        plate(&k, 2, -8, 13, 16, RGB(110, 70, 44));
+        plate(&k, 5, -6, 7, 5, RGB(120, 220, 90));
+        plate(&k, 4, 1, 7, 5, RGB(250, 200, 60));
+        plate(&k, 21, -8, 4, 16, glass);
+        break;
+    case DR_FLOOR:                       /* a tractor */
+        plate(&k, 0, -14, 14, 6, dark);
+        plate(&k, 0, 8, 14, 6, dark);
+        hull(&k, 1, 14, 8, c);
+        hull(&k, 13, len - 13, 5, c);
+        plate(&k, 4, -5, 8, 10, glass);
+        plate(&k, 20, -1, 4, 3, dark);
+        return;
+    case DR_TAMB:                        /* an ambulance */
+        hull(&k, 0, len, 12, mix(C_WHITE, c, light >> 4));
+        plate(&k, 5, -2, 12, 4, RGB(230, 40, 50));
+        plate(&k, 9, -6, 4, 12, RGB(230, 40, 50));
+        plate(&k, 22, -8, 2, 7, light > 90u ? C_WHITE : RGB(60, 130, 255));
+        plate(&k, 22, 1, 2, 7, RGB(60, 130, 255));
+        plate(&k, 27, -9, 4, 18, glass);
+        break;
+    case DR_RIDE:                        /* a camper */
+        hull(&k, 0, len, 12, C_WHITE);
+        plate(&k, 0, -2, 28, 4, c);
+        plate(&k, 5, -9, 7, 5, glass);
+        plate(&k, 16, 4, 7, 5, glass);
+        plate(&k, 31, -9, 4, 18, glass);
+        break;
+    case DR_CRASH:                       /* a fire engine, its ladder on top */
+        hull(&k, 0, len, 12, c);
+        plate(&k, 1, -5, 34, 2, grey);
+        plate(&k, 1, 3, 34, 2, grey);
+        for (i = 4; i < 34; i += 5)
+            plate(&k, i, -3, 2, 6, grey);
+        plate(&k, 37, -9, 2, 18, light > 90u ? C_WHITE : RGB(60, 130, 255));
+        plate(&k, 40, -9, 4, 18, glass);
+        break;
+    case DR_ZAP:                         /* the police */
+        hull(&k, 0, len, 11, C_WHITE);
+        plate(&k, 0, -11, 8, 22, c);
+        plate(&k, 24, -11, 6, 22, c);
+        plate(&k, 9, -8, 14, 16, glass);
+        plate(&k, 12, -7, 8, 14, C_WHITE);
+        plate(&k, 14, -6, 3, 6, RGB(255, 60, 60));
+        plate(&k, 14, 0, 3, 6, RGB(60, 110, 255));
         break;
     default:                             /* an ice cream van */
         hull(&k, 0, len, 11, C_WHITE);
@@ -655,7 +722,7 @@ static void draw_foot(float pos, int32_t top)
     static const char *const CLICK_WORD[NCLICKS] = {"CLICK AUTO", "CLICK ON", "CLICK OFF"}, *const BARS[3] = {"1 BAR", "2 BARS", "4 BARS"};
     const uint16_t ink = RGB(24, 20, 50), c = DRUM_RGB[ui.drum], base = RGB(38, 40, 62), third = RGB(54, 58, 86);
     uint32_t len = frog_len(&song), i, d, at = frog_nearest(&song, pos) % len;
-    int32_t y = FOOT_Y - top, h = 20 >> song.frog_bars, tune = song.frog_tune[ui.drum];
+    int32_t y = FOOT_Y - top, h = 20 >> song.frog_bars, tune = *frog_tune_of(&song, ui.drum);
     char t[16], n[12];
     if (top + STRIP <= FOOT_Y)
         return;
@@ -672,21 +739,22 @@ static void draw_foot(float pos, int32_t top)
     }
     centred(30, y, t, ink);
     for (i = 0; i < LOUD_MAX; i++)
-        cv_rect(70 + 4 * (int32_t)i, y + 12 - (int32_t)i, 3, 1 + (int32_t)i, i < song.frog_loud[ui.drum] ? ink : mix(c, ink, 7));
+        cv_rect(70 + 4 * (int32_t)i, y + 12 - (int32_t)i, 3, 1 + (int32_t)i, i < *frog_loud_of(&song, ui.drum) ? ink : mix(c, ink, 7));
     centred(150, y, CLICK_WORD[song.frog_click % NCLICKS], ink);
     centred(210, y, BARS[song.frog_bars % 3u], ink);
     if (pos > 0.0f && frog_tick(&song, frog_nearest(&song, pos)) > (uint32_t)pos)      /* the one sounding, not the one to come */
         at = (at + len - 1u) % len;
     for (i = 0; i < len; i++) {
         int32_t x = 15 * (int32_t)(i & 15u), yy = LOOP_Y + h * (int32_t)(i >> 4) - top;
-        uint32_t bits = song.frog_hit[i];
+        uint32_t bits = frog_at(&song, i);
         uint16_t back = i / 4u & 1u ? base : third;
         if (i == at)
             back = mix(back, C_WHITE, 14);
         cv_rect(x + 1, yy, 14, h - 1, bits >> ui.drum & 1u ? c : back);
-        for (d = 0; d < NDRUMS; d++)     /* the others, a spot each in two rows of four */
+        for (d = 0; d < NDRUMS; d++)     /* the others, a spot each in four rows of four */
             if (bits >> d & 1u && d != ui.drum)
-                cv_rect(x + 2 + 3 * (int32_t)(d & 3u), yy + (d < 4u ? h / 2 : 0), 2, h / 2 - (h > 5), bits >> ui.drum & 1u ? ink : DRUM_RGB[d]);
+                cv_rect(x + 2 + 3 * (int32_t)(d & 3u), yy + (3 - (int32_t)(d >> 2)) * (h / 4), 2, h > 10 ? 4 : h / 4,
+                        bits >> ui.drum & 1u ? ink : DRUM_RGB[d]);
         if (i == rv.cursor) {
             cv_rect(x, yy - 1, 16, 1, C_WHITE);
             cv_rect(x, yy + h - 1, 16, 1, C_WHITE);
@@ -778,15 +846,15 @@ static int road_expect(const char *what, int *got)
     else if (!strcmp(what, "cars"))      /* in the loop */
         for (*got = 0, i = 0; i < frog_len(&song); i++)
             for (k = 0; k < NDRUMS; k++)
-                *got += song.frog_hit[i] >> k & 1;
+                *got += frog_at(&song, i) >> k & 1;
     else if (!strncmp(what, "carsat", 6))            /* a sixteenth's, a bit each */
-        *got = song.frog_hit[atoi(what + 6) % (int)FROG_STEPS];
+        *got = (int)frog_at(&song, (uint32_t)atoi(what + 6) % FROG_STEPS);
     else if (!strncmp(what, "drumhits", 8))
         *got = (int)frogs.hits[atoi(what + 8) % NDRUMS];
     else if (!strncmp(what, "tune", 4) && what[4])
-        *got = song.frog_tune[atoi(what + 4) % NDRUMS];
+        *got = *frog_tune_of(&song, (uint32_t)atoi(what + 4) % NDRUMS);
     else if (!strncmp(what, "drumloud", 8))
-        *got = song.frog_loud[atoi(what + 8) % NDRUMS];
+        *got = *frog_loud_of(&song, (uint32_t)atoi(what + 8) % NDRUMS);
     else if (!strcmp(what, "click"))
         *got = song.frog_click;
     else if (!strcmp(what, "kit"))

@@ -1,5 +1,5 @@
 /* SPDX-License-Identifier: MPL-2.0 */
-/* The road (Frogbeat): the sixth world, a drum machine. The keys are eight drums, and a drum played is a car: it is put on the
+/* The road (Frogbeat): the sixth world, a drum machine. The white keys are sixteen drums, and a drum played is a car: it is put on the
  * nearest sixteenth of a loop of 1, 2 or 4 bars, and comes by again there every time round. The road has four lanes, a lane
  * for each beat of a bar from the bottom up. The frog crosses it in one bar, so a car sounds just as it passes the middle of
  * the lane the frog is in. With no cars, a metronome plays.
@@ -7,7 +7,7 @@
 #pragma once
 #include "engine.h"
 
-#define NDRUMS 8                         /* a bit each in song.frog_hit */
+#define NDRUMS 16                        /* eight in song.frog_hit, eight in frog_hit2, as they came later */
 #define NKITS 3
 #define FROG_STEPS 64u                   /* four bars of sixteenths */
 #define FROG_SWING 2                     /* the odd sixteenths come 0 .. 2 ticks late; 2 = triplets */
@@ -15,7 +15,7 @@
 #define STEP_TICKS (RACE_PPQ / 4u)       /* the road keeps the race's clock */
 #define NO_STEP 0xFFFFFFFFu
 
-enum { DR_KICK, DR_SNARE, DR_CLAP, DR_HAT, DR_OPEN, DR_TOM, DR_BELL, DR_SHAKE };
+enum { DR_KICK, DR_SNARE, DR_CLAP, DR_HAT, DR_OPEN, DR_TOM, DR_BELL, DR_SHAKE, DR_RIM, DR_CLAVE, DR_CONGA, DR_FLOOR, DR_TAMB, DR_RIDE, DR_CRASH, DR_ZAP };
 enum { CLICK_AUTO, CLICK_ON, CLICK_OFF, NCLICKS };               /* auto: while the loop is empty */
 
 typedef struct {
@@ -35,6 +35,10 @@ extern frog_play_t frogs;
 
 void frog_defaults(song_t *s);
 int frog_ok(const song_t *s);
+uint32_t frog_at(const song_t *s, uint32_t step);      /* the drums on a sixteenth of the loop, a bit each */
+void frog_put(song_t *s, uint32_t step, uint32_t bits);
+int8_t *frog_tune_of(song_t *s, uint32_t d);
+uint8_t *frog_loud_of(song_t *s, uint32_t d);
 uint32_t frog_len(const song_t *s);                    /* the loop, in sixteenths */
 int frog_empty(const song_t *s);
 uint32_t frog_tick(const song_t *s, uint32_t step);    /* when a sixteenth comes, swing and all */

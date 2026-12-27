@@ -90,12 +90,16 @@ typedef struct {
     racer_t racer[NRACERS];              /* (a save from before this has the first three racers in race_was) */
     flower_t flower[NFLOWERS];
     uint8_t bird_vol[NBIRDS];            /* each drone's volume, 0 .. LOUD_MAX */
-    uint8_t frog_hit[64];                /* the road's loop, a sixteenth each: a bit for each drum (dsp/frog.h) */
+    uint8_t frog_hit[64];                /* the road's loop, a sixteenth each: a bit for each of the first eight drums (dsp/frog.h) */
     int8_t frog_tune[8];                 /* each drum's, in semitones */
     uint8_t frog_loud[8];                /* 0 .. LOUD_MAX */
     uint8_t frog_bars;                   /* the loop's length: 0, 1, 2 = 1, 2, 4 bars */
     uint8_t frog_click;                  /* CLICK_* */
     uint8_t frog_kit, frog_swing;
+    /* (a save from before the other eight drums ends here) */
+    uint8_t frog_hit2[64];
+    int8_t frog_tune2[8];
+    uint8_t frog_loud2[8];
 } song_t;
 #define SONG_V1 offsetof(song_t, key)
 #define SONG_V2 offsetof(song_t, race_was)
